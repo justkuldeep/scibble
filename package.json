@@ -1,0 +1,22 @@
+{
+  "name": "scibble",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "vitest run apps/server",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && node apps/web/node_modules/vite/bin/vite.js build apps/web",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {},
+  "packageManager": "pnpm@11.25.0",
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0",
+    "prettier": "^3.6.0",
+    "@types/node": "^24.0.0"
+  }
+}
+

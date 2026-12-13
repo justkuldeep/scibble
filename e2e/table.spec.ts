@@ -1,0 +1,101 @@
+import { test, expect, type Page } from "@playwright/test";
+test("five players, hidden answer and a mid-turn arrival", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  await page.getByLabel("Your name").fill("Maya");
+  await page.getByText("Create room").click();
+  await expect(page.getByText("Start game")).toBeVisible();
+  const join = async (name: string) => {
+    const p = await browser.newPage({ viewport: { width: 1536, height: 800 } });
+    await p.goto(page.url());
+    await p.getByLabel("Your name").fill(name);
+    await p.getByText("Join room").click();
+    await expect(p.getByRole("button", { name, exact: true })).toBeVisible();
+    return p;
+  };
+  const first = await join("Rohan"),
+    viewer = await join("Aiko"),
+    third = await join("Tom");
+  await page.getByText("Start game").click();
+  const option = page.locator(".overlay button").first();
+  const word = await option.innerText();
+  await option.click();
+  await expect(page.locator(".hint")).toHaveText(word.toUpperCase());
+  const box = (await page.locator("canvas").boundingBox())!;
+  const move = async (x: number, y: number) =>
+    page.mouse.move(box.x + x * box.width, box.y + y * box.height);
+  async function trace(steps: number, path: (t: number) => number[]) {
+    for (let i = 0; i <= steps; i++) {
+      const [x, y] = path(i / steps);
+      await move(x, y);
+      if (!i) await page.mouse.down();
+    }
+    await page.mouse.up();
+  }
+  const angle = (t: number) => t * 2 * Math.PI;
+  await trace(72, (t) => [
+    0.5 + 0.154 * Math.cos(angle(t)),
+    0.5 + 0.246 * Math.sin(angle(t)),
+  ]);
+  await page.getByLabel("Vermilion").click();
+  await trace(24, (t) => [
+    0.38 + t * 0.23,
+    0.41 - 0.04 * Math.sin(t * 3.14) + 0.016 * t,
+  ]);
+  await trace(24, (t) => [
+    0.37 + t * 0.26,
+    0.6 + 0.045 * Math.sin(t * 3.14) - 0.03 * t,
+  ]);
+  await page.getByLabel("Black").click();
+  await trace(96, (t) => [
+    0.5 + 0.28 * Math.cos(angle(t)) + 0.015 * Math.sin(angle(t)),
+    0.5 - 0.156 * Math.cos(angle(t)) + 0.077 * Math.sin(angle(t)),
+  ]);
+  await page.getByLabel(/Stroke width/).click();
+  for (const [x, y] of [
+    [0.18, 0.21],
+    [0.83, 0.28],
+    [0.79, 0.8],
+  ])
+    await page.mouse.click(box.x + x * box.width, box.y + y * box.height);
+  const guest = await join("Lena");
+  await expect
+    .poll(() =>
+      guest
+        .locator("canvas")
+        .evaluate(
+          (el) =>
+            (el as HTMLCanvasElement)
+              .getContext("2d")!
+              .getImageData(288, 210, 1, 1).data[3],
+        ),
+    )
+    .toBe(255);
+  const guess = async (p: Page, text: string) => {
+    await p.getByLabel("Your guess").fill(text);
+    await p.getByLabel("Your guess").press("Enter");
+  };
+  await guess(viewer, "star?");
+  await guess(third, word === "moon" ? "space?" : "moon?");
+  await guess(first, word);
+  await first.getByLabel("Chat message").fill("Nice drawing");
+  await first.getByLabel("Chat message").press("Enter");
+  await expect(viewer.locator(".messages")).toContainText("Nice drawing");
+  await expect(
+    viewer.getByText("guessed the word", { exact: false }),
+  ).toBeVisible();
+  await guess(guest, "so close");
+  await guess(viewer, "saturn?");
+  await expect(viewer.locator(".hint")).not.toHaveText(word.toUpperCase());
+  await expect(viewer.locator(".messages")).not.toContainText(word, {
+    ignoreCase: true,
+  });
+  await expect(viewer.getByText("so close", { exact: false })).toBeVisible();
+  await expect(viewer.locator(".drawing small")).toHaveText("100");
+  await viewer.getByLabel("Your guess").blur();
+  if (process.env.AUDIT) await viewer.screenshot({ path: ".audit/table.png" });
+  for (const p of [first, viewer, third, guest]) await p.close();
+});

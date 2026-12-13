@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+:root {
+  color-scheme: dark;
+  --bg: #191919;
+  --shell: #242424;
+  --panel: #202020;
+  --raised: #2c2c2c;
+  --line: #3a3a3a;
+  --control: #787878;
+  --text: #ecebe8;
+  --muted: #aeaca7;
+  --accent: #ff8064;
+  --primary: #bb381d;
+  --signal: #ed5232;
+  --success: #63cb78;
+  --paper: #f4efe6;
+  --ink: #1c1c1c;
+  --gap: 24px;
+  --radius: 12px;
+  --small: 8px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e9e6de;
+  --shell: #f8f6f0;
+  --panel: #f1efe8;
+  --raised: #e5e2da;
+  --line: #d2cec3;
+  --control: #79756e;
+  --text: #1c1c1a;
+  --muted: #605e58;
+  --accent: #af351c;
+  --signal: #b9361d;
+  --success: #216b39;
+}
+@theme inline {
+  --font-sans: "DM Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-success: var(--success);
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.4 var(--font-sans);
+  font-synthesis: none;
+}
+h1,
+h2,
+h3,
+strong,
+b,
+button {
+  font-weight: 500;
+}
+h1 {
+  font-size: 32px;
+  letter-spacing: -0.8px;
+}
+h2 {
+  font-size: 24px;
+}
+button,
+input,
+select,
+textarea,
+summary {
+  border-radius: var(--small);
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+button:enabled:hover,
+summary:hover,
+button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button.primary {
+  background: var(--primary);
+  color: white;
+  padding: 12px 20px;
+}
+button.primary:enabled:hover {
+  background: #a43219;
+  color: white;
+}
+input,
+select,
+textarea,
+.outline-btn {
+  border: 1px solid var(--control);
+  padding: 12px;
+  background: var(--panel);
+  width: 100%;
+  min-width: 0;
+  color: var(--text);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+svg.tabler-icon {
+  stroke-width: 1.65;
+  flex: none;
+}
+.icon {
+  padding: 8px;
+  width: 40px;
+  height: 40px;
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+dialog {
+  font: 400 16px/1.4 var(--font-sans);
+  text-align: left;
+  background: var(--shell);
+  color: var(--text);
+  padding: 24px;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.overlay :focus-visible {
+  outline-color: var(--ink);
+}
+dialog::backdrop {
+  background: rgb(0 0 0/0.56);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,12 @@
+services:
+  scibble:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      ORIGINS: ${ORIGINS:-http://localhost:3000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CHAT_LIMIT: ${CHAT_LIMIT:-5}
+      STROKE_LIMIT: ${STROKE_LIMIT:-90}
+      CREATE_LIMIT: ${CREATE_LIMIT:-5}
+    restart: unless-stopped

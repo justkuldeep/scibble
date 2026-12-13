@@ -1,0 +1,638 @@
+.centered {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.sheet,
+.game {
+  background: var(--shell);
+  border-radius: 12px;
+  padding: 32px;
+  min-width: 0;
+  width: 100%;
+}
+.home {
+  max-width: 436px;
+}
+.sample {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 8px;
+}
+.lobby {
+  max-width: 808px;
+}
+.lobby-grid {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 32px;
+}
+.lobby .roster {
+  max-height: 340px;
+}
+.lobby .chat:not(.open),
+.final .chat:not(.open) {
+  height: 216px;
+  padding: 12px;
+}
+.lobby .chat input,
+.final .chat input {
+  padding: 8px;
+}
+.lobby .chat .messages p,
+.final .chat .messages p {
+  margin: 4px 0;
+}
+.final {
+  max-width: 540px;
+}
+.toast {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  z-index: 20;
+  max-width: 90vw;
+}
+.game {
+  --edge: clamp(16px, 2.08vw, 32px);
+  --unit: clamp(16px, 1.56vw, 24px);
+  margin: var(--edge) auto;
+  padding: var(--gap);
+  width: calc(100% - 2 * var(--edge));
+  height: calc(100dvh - 2 * var(--edge));
+  max-width: 1600px;
+  min-height: 560px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--gap);
+  font-size: var(--unit);
+}
+.game-head {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  align-items: center;
+  color: var(--muted);
+  padding: 0 8px;
+  row-gap: 24px;
+}
+.game-head p,
+.panel-title {
+  font-size: 0.92em;
+  color: var(--muted);
+}
+.phase-label {
+  font: 500 1.12em/1.4 var(--font-sans);
+  color: var(--text);
+}
+.hint {
+  font: 500 1.5em/1.3 var(--font-mono);
+  color: var(--text);
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  justify-self: end;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.clock svg,
+.avatar svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.clock.warning {
+  color: var(--accent);
+  transition: color 160ms ease-out;
+}
+.track {
+  grid-column: 1/-1;
+  background: var(--line);
+  height: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.track div {
+  background: var(--signal);
+  height: 100%;
+  transform-origin: left;
+}
+.game-body {
+  display: grid;
+  grid-template-columns: minmax(0, 300fr) minmax(0, 736fr) minmax(0, 340fr);
+  gap: var(--gap);
+  min-height: 0;
+  max-height: calc((min(100vw, 1664px) - 160px) * 0.3343 + 96px);
+  align-self: stretch;
+}
+.players,
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(12px, 1.3vw, 20px);
+  gap: 8px;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+.panel-title button {
+  margin: -4px;
+}
+.game .avatar {
+  width: 2.24em;
+}
+.player,
+.scores,
+.podium {
+  font-variant-numeric: tabular-nums;
+}
+.lobby .save {
+  color: var(--muted);
+  background: transparent;
+}
+:root[data-theme="light"] canvas:not(:focus-visible),
+:root[data-theme="light"] .overlay {
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+.players .panel-title {
+  padding: 0 8px;
+}
+.roster,
+.messages,
+.scores {
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.player {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  gap: clamp(8px, 1vw, 16px);
+  line-height: 1.24;
+  width: 100%;
+  padding: 12px 8px;
+  min-height: 0;
+  font-size: 1.04em;
+}
+.player small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84em;
+  font-weight: 400;
+}
+.avatar {
+  border-radius: 50%;
+  width: 2.08em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.94em;
+}
+.drawing {
+  background: var(--raised);
+}
+.drawing .avatar {
+  color: var(--accent);
+  background: var(--bg);
+}
+.guessed small,
+.guessed .avatar,
+.messages .success {
+  color: var(--success);
+}
+.guessed .avatar {
+  background: color-mix(in srgb, var(--success) 9%, var(--bg));
+}
+.desk {
+  display: grid;
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) var(--bar);
+  --bar: clamp(56px, 4.69vw, 72px);
+  --space: 20px;
+  gap: var(--space);
+  min-height: 0;
+  min-width: 0;
+}
+.paper {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  position: relative;
+}
+.surface {
+  position: relative;
+  width: min(100cqw, 160cqh);
+  aspect-ratio: 1.6;
+}
+canvas {
+  display: block;
+  background: var(--paper);
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.6;
+  border-radius: 12px;
+  touch-action: none;
+}
+canvas[tabindex="0"] {
+  cursor: crosshair;
+}
+.cursor-mark {
+  display: none;
+  position: absolute;
+  border: 2px solid black;
+  outline: 2px solid white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+canvas:focus-visible + .cursor-mark {
+  display: block;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1vw, 16px);
+  padding: 0 clamp(12px, 1.56vw, 24px);
+  color: var(--muted);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+.toolbar button {
+  flex: none;
+  padding: 0;
+  width: clamp(32px, 2.6vw, 40px);
+}
+.toolbar svg {
+  width: 1.33em;
+  height: 1.33em;
+}
+.toolbar button[aria-pressed="true"] {
+  color: var(--text);
+  background: transparent;
+}
+.toolbar button:disabled {
+  opacity: 1;
+}
+.toolbar .swatch {
+  width: clamp(24px, 2.34vw, 36px);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #ffffff40;
+}
+.swatch[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+.toolbar i {
+  height: 56%;
+  width: 1px;
+  flex: none;
+  background: var(--control);
+}
+.toolbar .width-control {
+  position: relative;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+  flex: none;
+}
+.toolbar button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.toolbar .swatch:focus-visible {
+  outline: 2px dashed var(--text);
+  outline-offset: 4px;
+}
+.messages {
+  flex: 1;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.messages p {
+  margin: 8px 0 12px;
+}
+.messages strong {
+  color: var(--text);
+}
+.success strong {
+  color: inherit;
+  font-weight: 400;
+}
+.success {
+  animation: land 160ms ease-out;
+}
+@keyframes land {
+  from {
+    opacity: 0.35;
+    transform: translateY(4px);
+  }
+}
+.chat form {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  margin: 0 -4px;
+  padding-right: 4px;
+  color: var(--muted);
+}
+.chat input {
+  border: none;
+  padding: 12px 0 12px 12px;
+  background: transparent;
+}
+.overlay {
+  position: absolute;
+  inset: 0 0 calc(var(--bar) + var(--space));
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  gap: 20px;
+  border-radius: 12px;
+  overflow: auto;
+  text-align: center;
+}
+.overlay button {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+}
+.overlay > div {
+  max-width: 100%;
+}
+.overlay .text-muted {
+  color: #605e58;
+}
+.overlay .text-success {
+  color: #216b39;
+}
+.overlay .scores li > span:first-child {
+  color: #605e58;
+}
+.scores {
+  width: min(100%, 440px);
+  font-size: 18px;
+}
+.scores li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.scores strong {
+  margin-right: auto;
+}
+.podium {
+  display: flex;
+  align-items: flex-end;
+  text-align: center;
+  gap: 8px;
+}
+.podium div {
+  flex: 1;
+  min-width: 0;
+}
+.podium div:nth-child(2) {
+  order: -1;
+}
+.podium span {
+  display: block;
+  background: var(--raised);
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  height: 100px;
+  font-size: 24px;
+}
+.podium div:nth-child(2) span {
+  height: 76px;
+}
+.podium div:nth-child(3) span {
+  height: 60px;
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 1200px), (max-height: 700px) {
+  .game {
+    --gap: 16px;
+    --edge: 16px;
+    --unit: 18px;
+  }
+  .game-head {
+    row-gap: 12px;
+  }
+  .desk {
+    --space: 12px;
+  }
+  .toolbar {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .players,
+  .chat {
+    padding: 12px;
+  }
+  .player {
+    padding: 8px 4px;
+  }
+}
+@media (max-width: 940px) {
+  .game {
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    min-height: 0;
+    --gap: 12px;
+    --unit: 16px;
+    grid-template-rows: auto 1fr;
+    overflow: auto;
+  }
+  .game-head {
+    padding: 0;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 8px;
+    font-size: 14px;
+  }
+  .hint {
+    font-size: 18px;
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+  }
+  .clock {
+    gap: 4px;
+  }
+  .game-body {
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+  }
+  .game .players {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: 4px;
+    flex: none;
+  }
+  .game .players h3 {
+    display: none;
+  }
+  .game .roster {
+    display: flex;
+    overflow-x: auto;
+  }
+  .game .player {
+    width: auto;
+    flex: none;
+    max-width: 156px;
+    gap: 8px;
+    font-size: 14px;
+    padding: 8px;
+  }
+  .desk {
+    flex: 1;
+    min-height: calc(min(62.5vw, 420px) + 76px);
+    --bar: 60px;
+  }
+  .toolbar {
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .toolbar .swatch {
+    width: 32px;
+  }
+  .toolbar button {
+    width: 40px;
+  }
+  .toolbar svg {
+    width: 24px;
+    height: 24px;
+  }
+  .mobile {
+    display: inline-flex;
+  }
+  .chat-toggle {
+    min-height: 48px;
+  }
+  .chat {
+    display: none;
+  }
+  .chat.open {
+    display: flex;
+    position: fixed;
+    bottom: var(--keyboard, 0px);
+    left: 0;
+    width: 100%;
+    height: clamp(156px, calc(100dvh - min(62.5vw, 420px) - 224px), 46dvh);
+    z-index: 10;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+  }
+  .game-body:has(.chat.open) .desk {
+    flex: none;
+    min-height: 184px;
+    grid-template-rows: minmax(0, 1fr) 0;
+    gap: 0;
+    height: min(calc(62.5vw - 15px), calc(100dvh - 320px));
+  }
+  .game-body:has(.chat.open) .chat-toggle {
+    visibility: hidden;
+  }
+  .game-body:has(.chat.open) .toolbar {
+    visibility: hidden;
+  }
+  .chat form:focus-within {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+  .chat input:focus-visible {
+    outline: none;
+  }
+  .game-body:has(.chat.open) .overlay {
+    inset: 0;
+    overflow: auto;
+    justify-content: safe center;
+  }
+  .overlay {
+    gap: 12px;
+  }
+  .overlay h2 {
+    font-size: 18px;
+  }
+  .overlay button {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 660px) {
+  .centered {
+    padding: 12px;
+  }
+  .sheet {
+    padding: 20px;
+  }
+  .lobby-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .lobby .roster {
+    max-height: 136px;
+  }
+  .lobby button {
+    font-size: 14px;
+  }
+  .lobby button.primary {
+    padding: 12px;
+  }
+  .game-head {
+    font-size: 13px;
+  }
+  .hint {
+    font-size: 16px;
+  }
+  .game-head p {
+    max-width: 42vw;
+    margin: auto;
+    font-size: 12px;
+  }
+  .game .player small {
+    font-size: 12px;
+  }
+}

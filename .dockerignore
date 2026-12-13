@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/dist-split
+.vercel
+**/.env*
+.git
+.audit
+.env
+*.log
+test-results
+playwright-report
