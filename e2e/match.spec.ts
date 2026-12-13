@@ -74,9 +74,23 @@ test("two rounds, tools, settings, podium and rematch", async ({
       await guesser.keyboard.press("Escape");
       if (process.env.AUDIT)
         await guesser.screenshot({ path: ".audit/light.png" });
+      // Give the next guesser a clear speed advantage over Tom.
+      await guesser.waitForTimeout(1500);
     }
     await guesser.getByLabel("Your guess").fill(word);
     await guesser.getByLabel("Your guess").press("Enter");
+    if (i === 1) {
+      for (const client of [page, guest]) {
+        await expect(client.locator(".king-notice")).toHaveText(
+          "Lena is the new King",
+        );
+        await expect(
+          client
+            .locator(".roster .player")
+            .filter({ has: client.locator(".crown") }),
+        ).toContainText("Lena");
+      }
+    }
     await expect(
       artist.getByRole("heading", { name: "Everyone guessed" }),
     ).toBeVisible();
@@ -85,5 +99,6 @@ test("two rounds, tools, settings, podium and rematch", async ({
   if (process.env.AUDIT) await page.screenshot({ path: ".audit/podium.png" });
   await page.getByText("Return to lobby").click();
   await expect(guest.getByText("Game settings")).toBeVisible();
+  await expect(guest.locator(".roster .crown")).toHaveCount(0);
   await guest.close();
 });

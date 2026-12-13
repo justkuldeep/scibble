@@ -15,6 +15,7 @@ import {
   choices,
   order,
   hint,
+  isCloseGuess,
   nextDrawer,
   score,
   sanitize,
@@ -39,6 +40,13 @@ type Seat = {
 export class Room {
   seats = new Map<string, Seat>();
   host = "";
+  king: string | null = null;
+  private updateKing() {
+    const highest = Math.max(0, ...this.players.map((p) => p.score));
+    if (!highest) this.king = null;
+    else if (!this.king || this.seats.get(this.king)?.player.score !== highest)
+      this.king = this.players.find((p) => p.score === highest)!.id;
+  }
   phase: State["phase"] = "lobby";
   round = 0;
   queue: string[] = [];
@@ -84,6 +92,7 @@ export class Room {
     this.send(target, key, {
       code: this.code,
       host: this.host,
+      king: this.king,
       players: this.players,
       settings,
       customCount: custom.length,
@@ -202,7 +211,10 @@ export class Room {
     if (temporary) {
       seat.expires = Date.now() + 60000;
       seat.socket = "";
-    } else this.seats.delete(id);
+    } else {
+      this.seats.delete(id);
+      if (this.king === id) this.updateKing();
+    }
     for (const s of this.seats.values()) {
       s.voters.delete(id);
       s.player.votes = s.voters.size;
@@ -228,6 +240,7 @@ export class Room {
     this.publish("room:updated");
   }
   reset() {
+    this.king = null;
     this.phase = "lobby";
     this.round = 0;
     this.paused = false;
@@ -339,15 +352,27 @@ export class Room {
       answer = normalize(this.secret);
     const eligible =
       this.phase === "draw" && !this.paused && s !== this.artist && !p.guessed;
-    if (eligible && answer && guess === answer) {
+    if (
+      eligible &&
+      answer &&
+      (guess === answer || isCloseGuess(guess, answer))
+    ) {
       const remaining = this.deadline - Date.now();
       check(remaining > 0, "INVALID_PHASE", "Time is up");
+      if (guess !== answer) {
+        this.send(s.socket, "guess:close", {
+          turnId: this.turnId,
+          guess: text,
+        });
+        return;
+      }
       p.guessed = true;
       p.earned = score(remaining, this.duration);
       p.score += p.earned;
       const drawer = this.artist!.player;
       drawer.score += 100;
       drawer.earned += 100;
+      this.updateKing();
       this.chat.push({
         id: randomUUID(),
         name: p.name,

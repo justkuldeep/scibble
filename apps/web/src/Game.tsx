@@ -7,7 +7,7 @@ import {
 } from "@tabler/icons-react";
 import type { State } from "@game/shared";
 import { useGame, send } from "./realtime";
-import { Players, Preferences } from "./main";
+import { Players, Preferences, PlayerName } from "./main";
 import { Canvas } from "./Canvas";
 function Header({ room }: { room: State }) {
   const { offset, secret } = useGame(),
@@ -73,6 +73,7 @@ function Header({ room }: { room: State }) {
 }
 export function Chat({ room }: { room: State }) {
   const id = useGame((s) => s.id);
+  const closeGuess = useGame((s) => s.closeGuess);
   const guessing =
     room.phase === "draw" &&
     !room.paused &&
@@ -101,7 +102,7 @@ export function Chat({ room }: { room: State }) {
   }, []);
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [room.chat, open]);
+  }, [room.chat, open, closeGuess]);
   useEffect(() => {
     function focus(e: KeyboardEvent) {
       if (e.key === "Escape") toggle(false);
@@ -144,6 +145,11 @@ export function Chat({ room }: { room: State }) {
               <strong>{m.name}</strong> {m.message}
             </p>
           ))}
+          {guessing && closeGuess && (
+            <p>
+              <strong>{closeGuess}</strong> is close
+            </p>
+          )}
         </div>
         <form
           onSubmit={(e) => {
@@ -174,14 +180,23 @@ export function Chat({ room }: { room: State }) {
     </>
   );
 }
+function standings(room: State) {
+  return room.players
+    .slice()
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(b.id === room.king) - Number(a.id === room.king),
+    );
+}
 function Scores({ room }: { room: State }) {
-  const sorted = room.players.slice().sort((a, b) => b.score - a.score);
+  const sorted = standings(room);
   return (
     <ol className="scores">
       {sorted.map((p, i) => (
         <li key={p.id}>
           <span className="text-muted">{i + 1}</span>
-          <strong className="truncate">{p.name}</strong>
+          <PlayerName player={p} king={room.king} />
           {p.earned > 0 && room.phase === "end" && (
             <span className={p.guessed ? "text-success" : ""}>+{p.earned}</span>
           )}
@@ -203,13 +218,11 @@ export function Game({ room }: { room: State }) {
             <Preferences room={room} />
           </header>
           <div className="podium">
-            {room.players
-              .slice()
-              .sort((a, b) => b.score - a.score)
+            {standings(room)
               .slice(0, 3)
               .map((p, i) => (
                 <div key={p.id}>
-                  <strong className="truncate block">{p.name}</strong>
+                  <PlayerName player={p} king={room.king} />
                   <p>{p.score.toLocaleString()}</p>
                   <span>{i + 1}</span>
                 </div>

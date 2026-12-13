@@ -142,5 +142,6 @@ The drawer gets 15 seconds to choose before the first option is picked automatic
 Late arrivals may guess immediately and draw next round. A disconnected seat retains its score for 60 seconds. The host role moves to the next connected player. A departing drawer ends the turn. Fewer than two connected players pauses play while a seat is reserved. Select a player to remove them as host or vote with at least three connected players. A strict majority excluding the target removes the seat. Kicks revoke that session, without an account-level ban.
 
 Use B for brush, E for eraser, F for fill, Z for undo and / for chat. On a focused canvas use arrows to move, Shift for larger steps and Space to start or stop a stroke. Canvas coordinates use a 1600 × 1000 grid. Batches are limited to 128 points and 8 KiB, with a 64 KiB transport ceiling. The server keeps a bounded operation log for the current turn.
-#   s c i b b l e  
+#   s c i b b l e 
+ 
  

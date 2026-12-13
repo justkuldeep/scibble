@@ -100,6 +100,27 @@ export function choices(s: Settings, used: Set<string>) {
 const splitter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const letters = (w: string) =>
   Array.from(splitter.segment(w), (x) => x.segment);
+
+// Inputs use the same normalization as exact guesses. After the first
+// difference, one insertion, deletion, replacement or swap must fix the rest.
+export function isCloseGuess(guess: string, answer: string) {
+  if (!guess || !answer || guess === answer) return false;
+  let a = letters(guess),
+    b = letters(answer);
+  if (a.length > b.length) [a, b] = [b, a];
+  if (b.length - a.length > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length < b.length)
+    return a.slice(i).every((ch, k) => ch === b[i + k + 1]);
+  if (a.slice(i + 1).every((ch, k) => ch === b[i + k + 1])) return true;
+  return (
+    a[i] === b[i + 1] &&
+    a[i + 1] === b[i] &&
+    a.slice(i + 2).every((ch, k) => ch === b[i + k + 2])
+  );
+}
+
 const isLetter = (s: string) => /\p{L}/u.test(s);
 export function order(w: string) {
   const indices = letters(w)

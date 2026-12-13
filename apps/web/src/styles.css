@@ -56,6 +56,35 @@
   z-index: 20;
   max-width: 90vw;
 }
+.player-name,
+.king-notice {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.crown {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  color: #825000;
+  fill: #ffca48;
+  transform: translateY(-0.3em) rotate(16deg);
+}
+.king-notice {
+  top: 18%;
+  bottom: auto;
+  width: max-content;
+  gap: 12px;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.king-notice .crown {
+  transform: none;
+}
+.podium .player-name {
+  justify-content: center;
+}
 .game {
   --edge: clamp(16px, 2.08vw, 32px);
   --unit: clamp(16px, 1.56vw, 24px);
@@ -240,15 +269,14 @@
 }
 .surface {
   position: relative;
-  width: min(100cqw, 160cqh);
-  aspect-ratio: 1.6;
+  width: 100cqw;
+  height: min(100cqh, 62.5cqw);
 }
 canvas {
   display: block;
   background: var(--paper);
   width: 100%;
-  height: auto;
-  aspect-ratio: 1.6;
+  height: 100%;
   border-radius: 12px;
   touch-action: none;
 }
@@ -432,7 +460,7 @@ canvas:focus-visible + .cursor-mark {
 .podium div:nth-child(2) {
   order: -1;
 }
-.podium span {
+.podium div > span {
   display: block;
   background: var(--raised);
   margin-top: 8px;
@@ -441,10 +469,10 @@ canvas:focus-visible + .cursor-mark {
   height: 100px;
   font-size: 24px;
 }
-.podium div:nth-child(2) span {
+.podium div:nth-child(2) > span {
   height: 76px;
 }
-.podium div:nth-child(3) span {
+.podium div:nth-child(3) > span {
   height: 60px;
 }
 .mobile {
@@ -474,7 +502,20 @@ canvas:focus-visible + .cursor-mark {
     padding: 8px 4px;
   }
 }
+@media (min-width: 941px) and (max-height: 592px) {
+  .game {
+    min-height: 408px;
+    --gap: 12px;
+    --unit: 16px;
+  }
+  .desk {
+    --bar: 48px;
+  }
+}
 @media (max-width: 940px) {
+  .surface {
+    width: min(100cqw, 160cqh);
+  }
   .game {
     margin: 0;
     width: 100%;

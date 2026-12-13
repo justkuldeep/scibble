@@ -13,6 +13,7 @@ import {
 import { board } from "./renderer";
 type Store = {
   room?: State;
+  closeGuess?: string;
   id: string;
   connected: boolean;
   secret: string;
@@ -96,6 +97,7 @@ export async function send<K extends keyof Input>(
     warn("Waiting for connection");
     return false;
   }
+  if (key === "chat:send" && get().closeGuess) set({ closeGuess: undefined });
   try {
     const reply = result.parse(
       await socket.timeout(6000).emitWithAck(key, request.data),
@@ -159,6 +161,13 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
       if (changed) board.reset(data.turnId);
       set({
         room: data,
+        closeGuess:
+          !changed &&
+          data.phase === "draw" &&
+          !data.paused &&
+          !data.players.find((p) => p.id === get().id)?.guessed
+            ? get().closeGuess
+            : undefined,
         options: data.phase === "pick" && !changed ? get().options : [],
         secret: data.phase === "draw" && !changed ? get().secret : "",
         offset: data.serverTime - Date.now(),
@@ -176,6 +185,9 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
     } else if ("sequence" in data) {
       if (!board.receive(data))
         void send("sync:request", { lastSequence: board.seq });
+    } else if ("guess" in data) {
+      if (get().room?.turnId === data.turnId)
+        set({ closeGuess: data.guess.toLowerCase() });
     } else if ("choices" in data) set({ options: data.choices });
     else if ("word" in data) set({ secret: data.word });
     else if ("success" in data) {

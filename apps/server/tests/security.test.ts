@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { commands, defaults, ink, type Output } from "@game/shared";
 import { Room } from "../src/room";
-import { sanitize } from "../src/rules";
+import { isCloseGuess, normalize, sanitize } from "../src/rules";
 function setup() {
   const sent: {
     target: string;
@@ -20,6 +20,58 @@ function setup() {
   );
   return { room, host, second, third, sent };
 }
+test.each([
+  ["Kite", "kite"],
+  ["siTe", "site"],
+  ["site", "siTe"],
+])("answer %s accepts %s as an exact guess", (answer, guess) => {
+  const { room, second, sent } = setup();
+  room.next();
+  room.options[0].word = answer;
+  room.draw(room.options[0].choiceId);
+  sent.length = 0;
+  room.say(second, guess);
+  expect(second.player.guessed).toBe(true);
+  expect(second.player.score).toBeGreaterThan(0);
+  expect(sent.map((event) => event.key)).toEqual(["guess:correct"]);
+});
+test("close guesses allow exactly one edit using the game's normalization", () => {
+  for (const guess of ["Cite", "kites", "kit", "kte", "ikte", "Kiet!", "ite"]) {
+    expect(isCloseGuess(normalize(guess), "kite")).toBe(true);
+  }
+  for (const guess of ["", "KITE!", "coat", "kittens", "kitess"]) {
+    expect(isCloseGuess(normalize(guess), "kite")).toBe(false);
+  }
+  expect(isCloseGuess("मछला", "मछली")).toBe(true);
+  expect(isCloseGuess(normalize("White bat"), normalize("White cat"))).toBe(
+    true,
+  );
+});
+test("close feedback is private, leaves scores untouched and permits a correct retry", () => {
+  const { room, host, second, sent } = setup();
+  room.next();
+  room.options[0].word = "Kite";
+  room.draw(room.options[0].choiceId);
+  sent.length = 0;
+  room.say(second, "Cite");
+  expect(sent).toEqual([
+    {
+      target: second.socket,
+      key: "guess:close",
+      data: { turnId: room.turnId, guess: "Cite" },
+    },
+  ]);
+  expect(room.chat).toHaveLength(0);
+  expect(second.player).toMatchObject({ guessed: false, score: 0 });
+  expect(host.player.score).toBe(0);
+  room.say(second, "KITE!");
+  expect(second.player.guessed).toBe(true);
+  expect(host.player.score).toBe(100);
+  room.say(host, "Cite");
+  room.say(second, "Cite");
+  expect(sent.filter((event) => event.key === "guess:close")).toHaveLength(1);
+  expect(room.chat.slice(-2).every((m) => m.message === "Cite")).toBe(true);
+});
 test("vote requires a majority, duplicate votes do not count, kicked credentials fail", () => {
   const { room, host, second, third } = setup();
   const target = { playerId: host.player.id };

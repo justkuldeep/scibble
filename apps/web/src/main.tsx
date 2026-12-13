@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   IconSettings,
+  IconCrown,
   IconX,
   IconCopy,
   IconLink,
@@ -237,6 +238,50 @@ function Count({ value }: { value: number }) {
   }, [value]);
   return <span ref={ref}>{value.toLocaleString("en-US")}</span>;
 }
+export function PlayerName({
+  player,
+  king,
+}: {
+  player: Player;
+  king: State["king"];
+}) {
+  return (
+    <strong className="player-name">
+      <span className="truncate">{player.name}</span>
+      {player.id === king && (
+        <IconCrown className="crown" role="img" aria-label="King of the room" />
+      )}
+    </strong>
+  );
+}
+function KingNotice({ room }: { room: State }) {
+  const previous = useRef(room.king);
+  const [notice, setNotice] = useState("");
+  const name = room.players.find((p) => p.id === room.king)?.name;
+  useEffect(() => {
+    const last = previous.current;
+    previous.current = room.king;
+    if (!name || last === room.king) {
+      setNotice("");
+      return;
+    }
+    setNotice(
+      name + (last ? " is the new King" : " has become King of the room"),
+    );
+    const timer = window.setTimeout(() => setNotice(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [room.king, name]);
+  return (
+    <div aria-live="polite" aria-atomic="true">
+      {notice && (
+        <div className="toast panel king-notice">
+          <IconCrown className="crown" aria-hidden="true" />
+          {notice}
+        </div>
+      )}
+    </div>
+  );
+}
 export function Players({ room }: { room: State }) {
   const id = useGame((s) => s.id),
     [target, setTarget] = useState<Player>();
@@ -261,6 +306,7 @@ export function Players({ room }: { room: State }) {
               key={p.id}
               aria-label={
                 p.name +
+                (room.king === p.id ? ", King of the room" : "") +
                 (drawing ? ", drawing" : "") +
                 (p.guessed ? ", guessed" : "")
               }
@@ -273,7 +319,7 @@ export function Players({ room }: { room: State }) {
                 {drawing ? <IconPencil /> : initials}
               </span>
               <span className="min-w-0">
-                <strong className="block truncate">{p.name}</strong>
+                <PlayerName player={p} king={room.king} />
                 <small>
                   {!p.connected ? (
                     "Reconnecting"
@@ -512,7 +558,10 @@ function App() {
       ) : room.phase === "lobby" ? (
         <Lobby key={room.host} room={room} />
       ) : (
-        <Game room={room} />
+        <>
+          <Game room={room} />
+          <KingNotice key={room.code} room={room} />
+        </>
       )}
       {(error || !connected) && (
         <div role="status" className="toast panel">

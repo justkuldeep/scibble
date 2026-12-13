@@ -18,6 +18,26 @@ test("scoring bounds and speed", () =>
   expect([0, 25, 50, 75, 100].map((n) => score(n, 100))).toEqual([
     100, 200, 300, 400, 500,
   ]));
+test("the King keeps a tie and a reserved seat, then passes the crown on departure", () => {
+  const room = new Room("ABCDEF", defaults, () => {});
+  const [a, b, c] = ["A", "B", "C"].map((n) => room.join(n, { name: n }));
+  room.next();
+  room.draw(room.options[0].choiceId);
+  expect(room.king).toBeNull();
+  for (const id of [c, b]) {
+    room.deadline = Date.now() + room.duration + 100;
+    room.handle(room.seats.get(id)!, "chat:send", { message: room.secret });
+    expect(room.king).toBe(c);
+  }
+  expect(room.seats.get(b)!.player.score).toBe(room.seats.get(c)!.player.score);
+  room.remove(c, true);
+  expect(room.king).toBe(c);
+  room.remove(c);
+  expect(room.king).toBe(b);
+  expect(room.host).toBe(a);
+  room.reset();
+  expect(room.king).toBeNull();
+});
 test("hints preserve punctuation and grapheme clusters", () => {
   expect(hint("a-bcde", [0, 2, 3, 4, 5], 3)).toBe("a-b___");
   expect(hint("मछली", order("मछली"), 0)).toBe("___");

@@ -99,6 +99,7 @@ export const commands = {
 const state = z.strictObject({
   code,
   host: id,
+  king: id.nullable(),
   players: z.array(player),
   settings: settings.omit({ custom: true }),
   customCount: num,
@@ -151,6 +152,7 @@ export const events = {
   "turn:drawing": state,
   "turn:hint": state,
   "chat:message": message,
+  "guess:close": turn.extend({ guess: z.string().min(1).max(160) }),
   "guess:correct": state,
   "canvas:batch": seq.extend({ segments: z.array(segment), batchId: id }),
   "canvas:replay": seq.extend({
