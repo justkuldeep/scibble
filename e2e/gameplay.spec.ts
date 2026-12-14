@@ -8,7 +8,7 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   await page.getByLabel("Your name").fill("Maya");
   await shot("home");
   await page.getByLabel("Choose avatar").click();
-  await expect(page.locator(".portrait-grid button")).toHaveCount(13);
+  await expect(page.locator(".portrait-grid button")).toHaveCount(15);
   await shot("avatars");
   await page.getByRole("button", { name: "Braids" }).click();
   await page.getByLabel("Switch to light mode").click();
@@ -23,7 +23,21 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   await guest.getByLabel("Your name").fill("Rohan");
   await guest.getByText("Join room").click();
   await expect(page.getByText("Rohan")).toBeVisible();
-  await expect(guest.locator(".roster [aria-label='Braids']")).toBeVisible();
+  await expect(
+    guest.locator(".player").first().getByLabel("Braids"),
+  ).toBeVisible();
+  await page.getByLabel("Choose avatar").click();
+  await page.getByRole("button", { name: "Curls and round glasses" }).click();
+  await expect(
+    guest.locator(".player").first().getByLabel("Curls and round glasses"),
+  ).toBeVisible();
+  await guest.getByLabel("Choose avatar").click();
+  await guest.getByRole("button", { name: "Tousled hair and beard" }).click();
+  await expect(
+    page.locator(".player").last().getByLabel("Tousled hair and beard"),
+  ).toBeVisible();
+  if (process.env.AUDIT)
+    await guest.screenshot({ path: ".audit/lobby-mobile.png" });
   await shot("lobby");
   await expect(guest.locator("html")).toHaveAttribute("data-theme", "light");
   await guest.getByLabel("Switch to dark mode").click();

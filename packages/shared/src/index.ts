@@ -40,7 +40,7 @@ export const settings = z.strictObject({
   custom: z.array(word).max(300),
 });
 export type Settings = z.infer<typeof settings>;
-export const avatarId = z.int().min(0).max(12);
+export const avatarId = z.int().min(0).max(14);
 const player = z.strictObject({
   avatar: avatarId,
   id,

@@ -80,9 +80,22 @@ const portraits = [
   ["Twin buns", 157, 1034, 284, 336],
   ["Waves", 624, 1024, 292, 360],
   ["Pink hair", 1094, 1020, 296, 360],
+  ["Curls and round glasses", "left"],
+  ["Tousled hair and beard", "right"],
 ] as const;
 function Portrait({ index }: { index: number }) {
-  const [label, x, y, width, height] = portraits[index];
+  const portrait = portraits[index];
+  if (portrait.length === 2) {
+    return (
+      <span
+        className="portrait portrait-pair"
+        role="img"
+        aria-label={portrait[0]}
+        style={{ backgroundPosition: portrait[1] + " center" }}
+      />
+    );
+  }
+  const [label, x, y, width, height] = portrait;
   const size = height + 36;
   const position = (center: number) =>
     ((center - size / 2) / (1254 - size)) * 100 + "%";
@@ -143,6 +156,10 @@ function AvatarPicker({
     </>
   );
 }
+async function changeAvatar(avatar: number) {
+  if (await send("player:avatar", { avatar }))
+    localStorage.avatar = String(avatar);
+}
 export function Preferences({ room }: { room?: State }) {
   const me = useGame((s) => s.id);
   const player = room?.players.find((p) => p.id === me);
@@ -162,13 +179,7 @@ export function Preferences({ room }: { room?: State }) {
         <Modal label="Settings" close={() => toggle(false)}>
           {player && (
             <div className="flex items-center gap-3">
-              <AvatarPicker
-                value={player.avatar}
-                choose={async (avatar) => {
-                  if (await send("player:avatar", { avatar }))
-                    localStorage.avatar = String(avatar);
-                }}
-              />
+              <AvatarPicker value={player.avatar} choose={changeAvatar} />
               <span>{player.name}</span>
             </div>
           )}
@@ -557,7 +568,9 @@ export function Players({ room }: { room: State }) {
   );
 }
 function Lobby({ room }: { room: State }) {
-  const host = room.host === useGame((s) => s.id),
+  const id = useGame((s) => s.id),
+    player = room.players.find((p) => p.id === id),
+    host = room.host === id,
     custom = useGame((s) => s.custom);
   const [form, set] = useState<Settings>({
       ...room.settings,
@@ -605,6 +618,9 @@ function Lobby({ room }: { room: State }) {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            {player && (
+              <AvatarPicker value={player.avatar} choose={changeAvatar} />
+            )}
             <ThemeToggle />
             <Preferences room={room} />
           </div>

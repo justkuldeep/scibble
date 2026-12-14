@@ -232,6 +232,11 @@
   aspect-ratio: 1;
   background: url("./avatars-clear.png") no-repeat;
 }
+.portrait-pair {
+  background-image: url("./avatars-pair.png");
+  background-size: 200% auto;
+  transform: scale(0.9);
+}
 .avatar-picker {
   position: relative;
   padding: 0;
@@ -875,6 +880,17 @@ canvas:focus-visible + .cursor-mark {
   .lobby-grid {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+  .lobby header h1 {
+    display: flex;
+    align-items: center;
+    font-size: 22px;
+  }
+  .lobby header .avatar-picker {
+    width: 44px;
+  }
+  .lobby header > div:last-child {
+    gap: 4px;
   }
   .lobby .roster {
     max-height: 136px;
