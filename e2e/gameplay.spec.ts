@@ -11,17 +11,23 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   await expect(page.locator(".portrait-grid button")).toHaveCount(13);
   await shot("avatars");
   await page.getByRole("button", { name: "Braids" }).click();
+  await page.getByLabel("Switch to light mode").click();
   await page.getByText("Create room").click();
   await expect(page.getByText("Room code", { exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const guest = await browser.newPage({
     viewport: { width: 360, height: 740 },
   });
   await guest.goto(page.url());
+  await guest.getByLabel("Switch to light mode").click();
   await guest.getByLabel("Your name").fill("Rohan");
   await guest.getByText("Join room").click();
   await expect(page.getByText("Rohan")).toBeVisible();
   await expect(guest.locator(".roster [aria-label='Braids']")).toBeVisible();
   await shot("lobby");
+  await expect(guest.locator("html")).toHaveAttribute("data-theme", "light");
+  await guest.getByLabel("Switch to dark mode").click();
+  await page.getByLabel("Switch to dark mode").click();
   await page.getByText("Start game").click();
   const button = page.locator(".overlay button").first();
   await expect(button).toBeVisible();

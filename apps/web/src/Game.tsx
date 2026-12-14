@@ -3,19 +3,16 @@ import {
   IconClock,
   IconCornerDownLeft,
   IconMessage,
-  IconMoon,
-  IconSun,
   IconX,
 } from "@tabler/icons-react";
 import type { State } from "@game/shared";
-import { useGame, send, setTheme } from "./realtime";
+import { useGame, send } from "./realtime";
+import { ThemeToggle } from "./ThemeToggle";
 import { Players, Preferences, PlayerName } from "./main";
 import { Canvas } from "./Canvas";
 function Header({ room }: { room: State }) {
-  const { offset, secret, theme } = useGame(),
+  const { offset, secret } = useGame(),
     [now, set] = useState(Date.now());
-  const nextTheme = theme === "dark" ? "light" : "dark";
-  const label = "Switch to " + nextTheme + " mode";
   useEffect(() => {
     const t = setInterval(() => set(Date.now()), 100);
     return () => clearInterval(t);
@@ -62,14 +59,7 @@ function Header({ room }: { room: State }) {
         )}
       </div>
       <div className="timer-controls">
-        <button
-          className="icon"
-          title={label}
-          aria-label={label}
-          onClick={() => setTheme(nextTheme)}
-        >
-          {nextTheme === "light" ? <IconSun /> : <IconMoon />}
-        </button>
+        <ThemeToggle />
         <span className={"clock " + (left <= 10 ? "warning" : "")}>
           <IconClock />
           {room.paused

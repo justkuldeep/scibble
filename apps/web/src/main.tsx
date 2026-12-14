@@ -25,6 +25,7 @@ import {
 } from "@game/shared";
 import { useGame, send, warn, joinRoom, savedSeat, setTheme } from "./realtime";
 import { Game, Chat } from "./Game";
+import { ThemeToggle } from "./ThemeToggle";
 function Modal({
   children,
   close,
@@ -248,7 +249,10 @@ function Home() {
       <section className="sheet home grid gap-6">
         <header className="flex justify-between items-center">
           <h1>Scibble</h1>
-          <Preferences />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Preferences />
+          </div>
         </header>
         <div className="sample">
           <svg
@@ -600,7 +604,10 @@ function Lobby({ room }: { room: State }) {
               </button>
             </h1>
           </div>
-          <Preferences room={room} />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Preferences room={room} />
+          </div>
         </header>
         <div className="lobby-grid">
           <div className="grid gap-4 content-start">
