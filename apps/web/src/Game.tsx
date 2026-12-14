@@ -3,15 +3,19 @@ import {
   IconClock,
   IconCornerDownLeft,
   IconMessage,
+  IconMoon,
+  IconSun,
   IconX,
 } from "@tabler/icons-react";
 import type { State } from "@game/shared";
-import { useGame, send } from "./realtime";
+import { useGame, send, setTheme } from "./realtime";
 import { Players, Preferences, PlayerName } from "./main";
 import { Canvas } from "./Canvas";
 function Header({ room }: { room: State }) {
-  const { offset, secret } = useGame(),
+  const { offset, secret, theme } = useGame(),
     [now, set] = useState(Date.now());
+  const nextTheme = theme === "dark" ? "light" : "dark";
+  const label = "Switch to " + nextTheme + " mode";
   useEffect(() => {
     const t = setInterval(() => set(Date.now()), 100);
     return () => clearInterval(t);
@@ -30,9 +34,12 @@ function Header({ room }: { room: State }) {
       <span>
         Round {room.round} of {room.settings.rounds}
       </span>
-      <div className="min-w-0 text-center">
+      <div className="turn-info">
         {room.phase === "draw" ? (
-          <p className="truncate">{name} is drawing</p>
+          <p className="truncate" title={name + " is drawing"}>
+            {name}
+            <span> is drawing</span>
+          </p>
         ) : (
           <p className="phase-label truncate">
             {room.phase === "pick" ? name + " is choosing" : "Turn over"}
@@ -40,7 +47,9 @@ function Header({ room }: { room: State }) {
         )}
         {room.phase === "draw" && (
           <div
-            className="hint"
+            className={
+              "hint" + ((secret || room.hint).length > 12 ? " long-hint" : "")
+            }
             style={{
               fontSize:
                 (secret || room.hint).length > 12
@@ -52,12 +61,22 @@ function Header({ room }: { room: State }) {
           </div>
         )}
       </div>
-      <span className={"clock " + (left <= 10 ? "warning" : "")}>
-        <IconClock />
-        {room.paused
-          ? "Paused"
-          : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0")}
-      </span>
+      <div className="timer-controls">
+        <button
+          className="icon"
+          title={label}
+          aria-label={label}
+          onClick={() => setTheme(nextTheme)}
+        >
+          {nextTheme === "light" ? <IconSun /> : <IconMoon />}
+        </button>
+        <span className={"clock " + (left <= 10 ? "warning" : "")}>
+          <IconClock />
+          {room.paused
+            ? "Paused"
+            : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0")}
+        </span>
+      </div>
       <div className="track">
         <div
           style={{

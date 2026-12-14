@@ -40,7 +40,9 @@ export const settings = z.strictObject({
   custom: z.array(word).max(300),
 });
 export type Settings = z.infer<typeof settings>;
+export const avatarId = z.int().min(0).max(12);
 const player = z.strictObject({
+  avatar: avatarId,
   id,
   name,
   score: num,
@@ -55,7 +57,7 @@ const turn = z.strictObject({ turnId: id }),
 const segment = z.strictObject({
   strokeId: id,
   tool: z.enum(["brush", "eraser", "fill"]),
-  color: z.enum(ink),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   width: z.int().min(1).max(64),
   points: z
     .array(z.tuple([z.int().min(0).max(1599), z.int().min(0).max(999)]))
@@ -76,9 +78,14 @@ const message = z.strictObject({
 export type Message = z.infer<typeof message>;
 const token = z.string().length(64);
 export const commands = {
-  "room:create": z.strictObject({ name, settings }),
-  "room:join": z.strictObject({ code, name }),
-  "room:resume": z.strictObject({ code, token }),
+  "room:create": z.strictObject({
+    name,
+    settings,
+    avatar: avatarId.optional(),
+  }),
+  "room:join": z.strictObject({ code, name, avatar: avatarId.optional() }),
+  "room:resume": z.strictObject({ code, token, avatar: avatarId.optional() }),
+  "player:avatar": z.strictObject({ avatar: avatarId }),
   "room:leave": empty,
   "room:configure": z.strictObject({
     settings,

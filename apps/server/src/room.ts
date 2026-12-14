@@ -130,7 +130,10 @@ export class Room {
         segments: this.history.slice(i, i + 32),
       });
   }
-  join(socket: string, identity: { name: string } | { token: string }) {
+  join(
+    socket: string,
+    identity: ({ name: string } | { token: string }) & { avatar?: number },
+  ) {
     let seat: Seat;
     if ("token" in identity) {
       const found = [...this.seats.values()].find(
@@ -142,6 +145,7 @@ export class Room {
         "Seat expired. Join again with your name.",
       );
       seat = found;
+      if (identity.avatar !== undefined) seat.player.avatar = identity.avatar;
     } else {
       const name = sanitize(identity.name, 20);
       const existing = [...this.seats.values()].find(
@@ -166,6 +170,7 @@ export class Room {
       );
       const player = {
         name,
+        avatar: identity.avatar ?? this.seats.size,
         id: randomUUID(),
         connected: true,
         score: 0,
@@ -455,6 +460,16 @@ export class Room {
   }
   handle(s: Seat, key: keyof Input, data: Input[keyof Input]) {
     const id = s.player.id;
+    if (
+      key === "player:avatar" &&
+      "avatar" in data &&
+      data.avatar !== undefined
+    ) {
+      s.limits.take("avatar", 5, 5000);
+      s.player.avatar = data.avatar;
+      this.publish("room:updated");
+      return;
+    }
     if (
       ["room:configure", "room:kick", "game:start", "game:return"].includes(key)
     )

@@ -9,18 +9,21 @@ import {
   IconCopy,
   IconLink,
   IconLogout,
+  IconLayoutSidebarLeftCollapse,
+  IconLayoutSidebarLeftExpand,
   IconPencil,
   IconArrowRight,
   IconCheck,
 } from "@tabler/icons-react";
 import {
   categories,
+  avatarId,
   defaults,
   type State,
   type Settings,
   type Player,
 } from "@game/shared";
-import { useGame, send, warn, joinRoom, savedSeat } from "./realtime";
+import { useGame, send, warn, joinRoom, savedSeat, setTheme } from "./realtime";
 import { Game, Chat } from "./Game";
 function Modal({
   children,
@@ -47,7 +50,12 @@ function Modal({
       <div className="grid gap-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center">
           <h2>{label}</h2>
-          <button aria-label="Close" className="icon" onClick={close}>
+          <button
+            type="button"
+            aria-label="Close"
+            className="icon"
+            onClick={close}
+          >
             <IconX />
           </button>
         </div>
@@ -56,7 +64,87 @@ function Modal({
     </dialog>
   );
 }
+// Centre and isolated crop bounds on the transparent 1254px sheet.
+const portraits = [
+  ["Beard", 146, 264, 226, 334],
+  ["Cap", 390, 264, 224, 334],
+  ["Square glasses", 630, 262, 224, 334],
+  ["Spiked hair", 870, 246, 224, 368],
+  ["Headset", 1115, 268, 246, 324],
+  ["Ponytail", 133, 652, 244, 330],
+  ["Braids", 390, 671, 222, 338],
+  ["Beanie", 630, 650, 234, 338],
+  ["Pixie cut", 870, 655, 222, 326],
+  ["Red hair", 1114, 654, 258, 326],
+  ["Twin buns", 157, 1034, 284, 336],
+  ["Waves", 624, 1024, 292, 360],
+  ["Pink hair", 1094, 1020, 296, 360],
+] as const;
+function Portrait({ index }: { index: number }) {
+  const [label, x, y, width, height] = portraits[index];
+  const size = height + 36;
+  const position = (center: number) =>
+    ((center - size / 2) / (1254 - size)) * 100 + "%";
+  const inset = (length: number) => 50 * (1 - length / size) + "%";
+  return (
+    <span
+      className="portrait"
+      role="img"
+      aria-label={label}
+      style={{
+        backgroundSize: (1254 / size) * 100 + "%",
+        backgroundPosition: position(x) + " " + position(y),
+        clipPath: `inset(${inset(height)} ${inset(width)})`,
+      }}
+    />
+  );
+}
+function AvatarPicker({
+  value,
+  choose,
+}: {
+  value: number;
+  choose: (index: number) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="avatar-picker"
+        aria-label="Choose avatar"
+        title="Choose avatar"
+        onClick={() => setOpen(true)}
+      >
+        <Portrait index={value} />
+        <IconPencil aria-hidden="true" />
+      </button>
+      {open && (
+        <Modal label="Choose avatar" close={() => setOpen(false)}>
+          <div className="portrait-grid">
+            {portraits.map(([label], index) => (
+              <button
+                type="button"
+                key={label}
+                aria-label={label}
+                aria-pressed={index === value}
+                onClick={() => {
+                  choose(index);
+                  setOpen(false);
+                }}
+              >
+                <Portrait index={index} />
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </>
+  );
+}
 export function Preferences({ room }: { room?: State }) {
+  const me = useGame((s) => s.id);
+  const player = room?.players.find((p) => p.id === me);
   const [open, toggle] = useState(false),
     theme = useGame((s) => s.theme);
   return (
@@ -71,14 +159,25 @@ export function Preferences({ room }: { room?: State }) {
       </button>
       {open && (
         <Modal label="Settings" close={() => toggle(false)}>
+          {player && (
+            <div className="flex items-center gap-3">
+              <AvatarPicker
+                value={player.avatar}
+                choose={async (avatar) => {
+                  if (await send("player:avatar", { avatar }))
+                    localStorage.avatar = String(avatar);
+                }}
+              />
+              <span>{player.name}</span>
+            </div>
+          )}
           <label>
             Appearance
             <select
               value={theme}
-              onChange={(e) => {
-                localStorage.theme = e.target.value;
-                useGame.setState({ theme: e.target.value });
-              }}
+              onChange={(e) =>
+                setTheme(e.target.value === "light" ? "light" : "dark")
+              }
             >
               <option value="dark">Dark</option>
               <option value="light">Light</option>
@@ -133,6 +232,11 @@ function CopyRoom({ code }: { code: string }) {
   );
 }
 function Home() {
+  const [avatar, setAvatar] = useState(
+    () =>
+      avatarId.safeParse(Number(localStorage.avatar)).data ??
+      Math.floor(Math.random() * portraits.length),
+  );
   const connected = useGame((s) => s.connected);
   const [name, setName] = useState<string>(localStorage.name || ""),
     [code, setCode] = useState(
@@ -169,24 +273,28 @@ function Home() {
           onSubmit={async (e) => {
             e.preventDefault();
             localStorage.name = name;
+            localStorage.avatar = String(avatar);
             setBusy(true);
             await (code
-              ? joinRoom(code, name)
-              : send("room:create", { name, settings: defaults }));
+              ? joinRoom(code, name, avatar)
+              : send("room:create", { name, avatar, settings: defaults }));
             setBusy(false);
           }}
         >
-          <label>
-            Your name
-            <input
-              required
-              autoComplete="nickname"
-              maxLength={20}
-              placeholder="Enter your name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
+          <div className="flex items-end gap-3">
+            <AvatarPicker value={avatar} choose={setAvatar} />
+            <label className="min-w-0 flex-1">
+              Your name
+              <input
+                required
+                autoComplete="nickname"
+                maxLength={20}
+                placeholder="Enter your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+          </div>
           <label>
             <span>
               Room code <span className="text-muted">· optional</span>
@@ -283,29 +391,77 @@ function KingNotice({ room }: { room: State }) {
   );
 }
 export function Players({ room }: { room: State }) {
+  const [hover, setHover] = useState<{
+    id: string;
+    left: number;
+    top: number;
+  }>();
+  function showName(id: string, element: HTMLElement) {
+    const rect = element.getBoundingClientRect();
+    const sidebar = window.innerWidth > 940;
+    setHover({
+      id,
+      left: sidebar
+        ? rect.right + 12
+        : Math.min(window.innerWidth - 212, rect.left),
+      top: sidebar ? rect.top + rect.height / 2 : rect.top - 8,
+    });
+  }
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.compactPlayers === "true",
+  );
+  const compact = room.phase !== "lobby" && collapsed;
+  const toggleLabel = compact ? "Show player names" : "Hide player names";
   const id = useGame((s) => s.id),
     [target, setTarget] = useState<Player>();
   const host = room.host === id;
   return (
-    <section className="panel players">
+    <section
+      aria-label="Players"
+      className={"panel players" + (compact ? " compact" : "")}
+    >
       <div className="panel-title">
         <h3>Players</h3>
-        {room.phase !== "lobby" && <Preferences room={room} />}
+        {room.phase !== "lobby" && (
+          <button
+            className="icon"
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            onClick={() => {
+              localStorage.compactPlayers = String(!compact);
+              setCollapsed(!compact);
+            }}
+          >
+            {compact ? (
+              <IconLayoutSidebarLeftExpand />
+            ) : (
+              <IconLayoutSidebarLeftCollapse />
+            )}
+          </button>
+        )}
       </div>
-      <div className="roster">
+      <div className="roster" onScroll={() => setHover(undefined)}>
         {room.players.map((p) => {
-          const drawing = room.drawer === p.id,
-            initials = p.name
-              .split(" ")
-              .map((n) => Array.from(n)[0])
-              .slice(0, 2)
-              .join("")
-              .toUpperCase();
+          const drawing = room.drawer === p.id;
           return (
             <button
               key={p.id}
+              onFocus={(e) => {
+                if (compact && e.currentTarget.matches(":focus-visible"))
+                  showName(p.id, e.currentTarget);
+              }}
+              onBlur={() => setHover(undefined)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setHover(undefined);
+              }}
               aria-label={
                 p.name +
+                (compact
+                  ? ", " +
+                    p.score +
+                    " points" +
+                    (!p.connected ? ", reconnecting" : "")
+                  : "") +
                 (room.king === p.id ? ", King of the room" : "") +
                 (drawing ? ", drawing" : "") +
                 (p.guessed ? ", guessed" : "")
@@ -313,33 +469,63 @@ export function Players({ room }: { room: State }) {
               className={
                 "player " + (drawing ? "drawing" : p.guessed ? "guessed" : "")
               }
-              onClick={() => setTarget(p)}
+              onClick={() => {
+                setHover(undefined);
+                setTarget(p);
+              }}
             >
-              <span className="avatar">
-                {drawing ? <IconPencil /> : initials}
+              <span
+                className="avatar"
+                onMouseEnter={(e) => showName(p.id, e.currentTarget)}
+                onMouseLeave={() => setHover(undefined)}
+              >
+                <Portrait index={p.avatar} />
+                {hover?.id === p.id && (
+                  <span
+                    className="name-tip panel"
+                    role="tooltip"
+                    style={{ left: hover.left, top: hover.top }}
+                  >
+                    {p.name}
+                  </span>
+                )}
+                {compact && room.king === p.id && (
+                  <IconCrown className="crown" aria-label="King of the room" />
+                )}
               </span>
-              <span className="min-w-0">
-                <PlayerName player={p} king={room.king} />
+              {compact ? (
                 <small>
-                  {!p.connected ? (
-                    "Reconnecting"
-                  ) : room.phase === "lobby" ? (
-                    p.id === room.host ? (
-                      "Host"
-                    ) : (
-                      "Joined"
-                    )
-                  ) : p.guessed ? (
-                    "Guessed +" + p.earned
-                  ) : (
-                    <Count value={p.score} />
-                  )}
+                  <Count value={p.score} />
                 </small>
-              </span>
+              ) : (
+                <span className="min-w-0">
+                  <PlayerName player={p} king={room.king} />
+                  <small>
+                    {!p.connected ? (
+                      "Reconnecting"
+                    ) : room.phase === "lobby" ? (
+                      p.id === room.host ? (
+                        "Host"
+                      ) : (
+                        "Joined"
+                      )
+                    ) : p.guessed ? (
+                      "Guessed +" + p.earned
+                    ) : (
+                      <Count value={p.score} />
+                    )}
+                  </small>
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+      {room.phase !== "lobby" && (
+        <div className="player-settings">
+          <Preferences room={room} />
+        </div>
+      )}
       {target && (
         <Modal label={target.name} close={() => setTarget(undefined)}>
           <p>

@@ -55,6 +55,7 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     0.5 - 0.156 * Math.cos(angle(t)) + 0.077 * Math.sin(angle(t)),
   ]);
   await page.getByLabel(/Stroke width/).click();
+  await page.getByLabel("Brush size 32").click();
   for (const [x, y] of [
     [0.18, 0.21],
     [0.83, 0.28],

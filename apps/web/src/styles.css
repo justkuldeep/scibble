@@ -86,13 +86,14 @@
   justify-content: center;
 }
 .game {
-  --edge: clamp(16px, 2.08vw, 32px);
+  --edge: clamp(12px, 1.25vw, 24px);
+  --gap: clamp(12px, 1.25vw, 20px);
   --unit: clamp(16px, 1.56vw, 24px);
   margin: var(--edge) auto;
   padding: var(--gap);
   width: calc(100% - 2 * var(--edge));
   height: calc(100dvh - 2 * var(--edge));
-  max-width: 1600px;
+  max-width: 1840px;
   min-height: 560px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -101,11 +102,22 @@
 }
 .game-head {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: 1fr minmax(0, 4fr) 1fr;
   align-items: center;
   color: var(--muted);
   padding: 0 8px;
-  row-gap: 24px;
+  row-gap: 12px;
+}
+.turn-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: clamp(8px, 2vw, 32px);
+}
+.turn-info p {
+  min-width: min(8em, 30%);
+  text-align: center;
 }
 .game-head p,
 .panel-title {
@@ -121,8 +133,20 @@
   color: var(--text);
   letter-spacing: 0.6em;
   text-indent: 0.6em;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  white-space: pre;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+.hint.long-hint {
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+}
+.timer-controls {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: clamp(4px, 1.5vw, 24px);
 }
 .clock {
   display: flex;
@@ -130,7 +154,6 @@
   gap: 12px;
   font-family: var(--font-mono);
   font-weight: 500;
-  justify-self: end;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
@@ -157,11 +180,30 @@
 }
 .game-body {
   display: grid;
-  grid-template-columns: minmax(0, 300fr) minmax(0, 736fr) minmax(0, 340fr);
+  --chat-width: clamp(212px, 19%, 320px);
+  grid-template-columns: clamp(196px, 20%, 300px) minmax(0, 1fr) var(
+      --chat-width
+    );
   gap: var(--gap);
   min-height: 0;
-  max-height: calc((min(100vw, 1664px) - 160px) * 0.3343 + 96px);
   align-self: stretch;
+}
+@media (min-width: 941px) {
+  .game .chat {
+    font-size: clamp(16px, 1.22vw, 20px);
+    padding: 16px;
+  }
+}
+.name-tip {
+  position: fixed;
+  z-index: 25;
+  transform: translateY(-100%);
+  pointer-events: none;
+  padding: 6px 12px;
+  max-width: 208px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 15px;
 }
 .players,
 .chat {
@@ -182,7 +224,88 @@
   margin: -4px;
 }
 .game .avatar {
-  width: 2.24em;
+  width: 2.7em;
+}
+.portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("./avatars-clear.png") no-repeat;
+}
+.avatar-picker {
+  position: relative;
+  padding: 0;
+  width: 60px;
+  flex: none;
+  border-radius: 50%;
+}
+.avatar-picker svg {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  background: var(--panel);
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  padding: 3px;
+  width: 22px;
+  height: 22px;
+}
+dialog:has(.portrait-grid) {
+  width: min(544px, 100% - 32px);
+}
+.portrait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(84px, 30%), 1fr));
+  gap: 12px;
+}
+.portrait-grid button {
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+}
+.portrait-grid button[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.players .panel-title h3 {
+  margin-right: auto;
+}
+.players .panel-title {
+  gap: 4px;
+}
+.player-settings {
+  display: flex;
+  justify-content: center;
+  flex: none;
+  margin-top: auto;
+}
+.players.compact h3 {
+  display: none;
+}
+.players.compact .player {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px 8px;
+  font-size: 18px;
+}
+.players.compact .panel-title {
+  padding: 0;
+  justify-content: center;
+}
+.compact .avatar .crown {
+  position: absolute;
+  right: -8px;
+  top: -6px;
+}
+@media (min-width: 941px) {
+  .game-body:has(.players.compact) {
+    grid-template-columns: 96px minmax(0, 1fr) var(--chat-width);
+    max-height: none;
+  }
+  .game .players.compact {
+    padding: 12px 8px;
+  }
 }
 .player,
 .scores,
@@ -226,13 +349,13 @@
   font-weight: 400;
 }
 .avatar {
+  position: relative;
+  flex: none;
   border-radius: 50%;
-  width: 2.08em;
+  width: 2.5em;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  flex: none;
-  background: var(--raised);
   color: var(--muted);
   font-size: 0.94em;
 }
@@ -240,8 +363,8 @@
   background: var(--raised);
 }
 .drawing .avatar {
-  color: var(--accent);
-  background: var(--bg);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .guessed small,
 .guessed .avatar,
@@ -249,14 +372,15 @@
   color: var(--success);
 }
 .guessed .avatar {
-  background: color-mix(in srgb, var(--success) 9%, var(--bg));
+  outline: 2px solid var(--success);
+  outline-offset: 2px;
 }
 .desk {
   display: grid;
   position: relative;
   grid-template-rows: minmax(0, 1fr) var(--bar);
   --bar: clamp(56px, 4.69vw, 72px);
-  --space: 20px;
+  --space: 12px;
   gap: var(--space);
   min-height: 0;
   min-width: 0;
@@ -299,15 +423,52 @@ canvas[tabindex="0"] {
 canvas:focus-visible + .cursor-mark {
   display: block;
 }
+.shape-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: 12px;
+}
 .toolbar {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1vw, 16px);
-  padding: 0 clamp(12px, 1.56vw, 24px);
+  gap: clamp(4px, 0.64vw, 12px);
+  padding: 0 clamp(12px, 1vw, 20px);
+  justify-content: space-between;
   color: var(--muted);
   overflow-x: auto;
   scrollbar-width: thin;
   min-width: 0;
+}
+.toolbar .custom-ink {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(28px, 2.5vw, 40px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid;
+  color: var(--text);
+}
+.toolbar .custom-ink svg {
+  width: 70%;
+  height: 70%;
+}
+.custom-ink input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.custom-ink:focus-within,
+.custom-ink[data-active="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
 }
 .toolbar button {
   flex: none;
@@ -344,10 +505,43 @@ canvas:focus-visible + .cursor-mark {
   background: var(--control);
 }
 .toolbar .width-control {
+  width: auto;
+  min-width: 44px;
   position: relative;
   gap: 4px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+}
+.size-picker {
+  flex: none;
+}
+.size-menu {
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 15;
+  width: min(304px, 100vw - 16px);
+  padding-bottom: 12px;
+  color: var(--text);
+}
+.size-menu .panel {
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.toolbar .size-menu button {
+  width: 100%;
+  min-height: 52px;
+  flex-direction: column;
+  display: grid;
+  grid-template-rows: 36px 16px;
+  justify-items: center;
+  gap: 0;
+  font-size: 12px;
+}
+.toolbar .size-menu button[aria-pressed="true"] {
+  background: var(--raised);
+  outline: 1px solid var(--control);
 }
 .dot {
   aspect-ratio: 1;
@@ -478,6 +672,26 @@ canvas:focus-visible + .cursor-mark {
 .mobile {
   display: none;
 }
+@media (min-width: 941px) {
+  .name-tip {
+    transform: translateY(-50%);
+  }
+}
+@media (min-width: 941px) and (max-width: 1150px) {
+  .game .toolbar {
+    gap: 4px;
+    padding: 0 10px;
+  }
+  .game .toolbar i {
+    display: none;
+  }
+  .toolbar > button:not(.swatch) {
+    width: 28px;
+  }
+  .toolbar > button svg {
+    width: 22px;
+  }
+}
 @media (max-width: 1200px), (max-height: 700px) {
   .game {
     --gap: 16px;
@@ -529,7 +743,7 @@ canvas:focus-visible + .cursor-mark {
   }
   .game-head {
     padding: 0;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 8px;
     font-size: 14px;
   }
@@ -548,10 +762,13 @@ canvas:focus-visible + .cursor-mark {
   }
   .game .players {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     padding: 4px;
     flex: none;
+  }
+  .player-settings {
+    margin-top: 0;
   }
   .game .players h3 {
     display: none;
@@ -567,6 +784,12 @@ canvas:focus-visible + .cursor-mark {
     gap: 8px;
     font-size: 14px;
     padding: 8px;
+  }
+  .game .players.compact .player {
+    min-width: 56px;
+    font-size: 14px;
+    padding: 8px 4px 4px;
+    gap: 0;
   }
   .desk {
     flex: 1;
@@ -665,6 +888,12 @@ canvas:focus-visible + .cursor-mark {
   .game-head {
     font-size: 13px;
   }
+  .timer-controls {
+    gap: 0;
+  }
+  .timer-controls .icon svg {
+    width: 20px;
+  }
   .hint {
     font-size: 16px;
   }
@@ -672,6 +901,13 @@ canvas:focus-visible + .cursor-mark {
     max-width: 42vw;
     margin: auto;
     font-size: 12px;
+  }
+  .turn-info p span {
+    display: none;
+  }
+  .turn-info .hint {
+    letter-spacing: 0.08em;
+    text-indent: 0;
   }
   .game .player small {
     font-size: 12px;

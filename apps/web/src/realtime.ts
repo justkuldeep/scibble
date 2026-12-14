@@ -20,7 +20,7 @@ type Store = {
   options: Choices;
   error: string;
   offset: number;
-  theme: string;
+  theme: "light" | "dark";
   custom?: Settings["custom"];
 };
 export const useGame = create<Store>(() => ({
@@ -33,6 +33,10 @@ export const useGame = create<Store>(() => ({
   theme: localStorage.theme === "light" ? "light" : "dark",
 }));
 const { getState: get, setState: set } = useGame;
+export function setTheme(theme: Store["theme"]) {
+  localStorage.theme = theme;
+  set({ theme });
+}
 const server = import.meta.env.VITE_SERVER_URL?.trim() || location.origin;
 const socket = io(server, { autoConnect: false });
 function stored(key: string, storage: Storage = sessionStorage): unknown {
@@ -72,10 +76,11 @@ function forget(session: Session) {
   )
     localStorage.removeItem(seatKey(session.code, session.name));
 }
-export async function joinRoom(code: string, name: string) {
+export async function joinRoom(code: string, name: string, avatar: number) {
   const saved = savedSeat(code, name);
-  if (saved) return send("room:resume", { code, token: saved.token }, saved);
-  return send("room:join", { name, code });
+  if (saved)
+    return send("room:resume", { code, token: saved.token, avatar }, saved);
+  return send("room:join", { name, code, avatar });
 }
 let errorTimer: number;
 export function warn(error: string) {
@@ -113,6 +118,7 @@ export async function send<K extends keyof Input>(
           return send("room:join", {
             code: retrySeat.code,
             name: retrySeat.name,
+            avatar: "avatar" in payload ? payload.avatar : undefined,
           });
         }
       }
