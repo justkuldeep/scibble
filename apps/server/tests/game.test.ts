@@ -14,6 +14,42 @@ import {
 import { score, hint, nextDrawer, order, configure } from "../src/rules";
 import { createApp } from "../src/app";
 import { Room } from "../src/room";
+test("only a missed timeout reveals the answer, including on sync", () => {
+  const states: State[] = [];
+  const room = new Room("ABCDEF", defaults, (_, key, data) => {
+    const value = events[key].parse(data);
+    if ("phase" in value) states.push(value);
+  });
+  const [, first, last] = ["A", "B", "C"].map((name) =>
+    room.seats.get(room.join(name, { name }))!,
+  );
+  room.next();
+  room.draw(room.options[0].choiceId);
+  const word = room.secret;
+  room.say(first, word);
+  expect(states.every((s) => s.revealedWord === null)).toBe(true);
+  room.deadline = 1;
+  room.tick();
+  expect(states.at(-1)?.revealedWord).toBe(word);
+  room.sync(last);
+  expect(states.at(-1)?.revealedWord).toBe(word);
+  room.next();
+  expect(states.at(-1)?.revealedWord).toBeNull();
+  room.draw(room.options[0].choiceId);
+  room.end("Drawer left");
+  expect(states.at(-1)?.revealedWord).toBeNull();
+});
+test("snapshot all tied winners only at match end and clear on reset", () => {
+  const room = new Room("ABCDEF", defaults, () => {});
+  for (const name of ["A", "B", "C"]) room.join(name, { name });
+  room.players[0].score = room.players[2].score = 300;
+  room.round = room.settings.rounds;
+  expect(room.result).toBeNull();
+  room.next();
+  expect(room.result?.names).toEqual(["A", "C"]);
+  room.reset();
+  expect(room.result).toBeNull();
+});
 test("scoring bounds and speed", () =>
   expect([0, 25, 50, 75, 100].map((n) => score(n, 100))).toEqual([
     100, 200, 300, 400, 500,

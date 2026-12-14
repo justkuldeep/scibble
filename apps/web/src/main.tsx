@@ -265,23 +265,8 @@ function Home() {
             <Preferences />
           </div>
         </header>
-        <div className="sample">
-          <svg
-            viewBox="0 0 340 150"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M111 77C111 11 222 0 226 73C231 143 114 149 111 77Z" />
-            <path
-              d="M132 83Q170 101 214 74M132 55Q168 38 205 55"
-              stroke="#d3482c"
-            />
-            <path d="M112 68C-27 137 103 129 218 80C338 29 265 10 112 68Z" />
-            <path strokeWidth="6" d="M56 41h.1M268 117h.1M290 33h.1" />
-          </svg>
+        <div className="brand-art">
+          <img src="/scibble.png" alt="Scibble" width="1024" height="1024" />
         </div>
         <form
           className="grid gap-4"

@@ -15,10 +15,21 @@
 .home {
   max-width: 436px;
 }
-.sample {
-  background: var(--paper);
-  color: var(--ink);
+.brand-art {
+  position: relative;
+  background: white;
+  overflow: hidden;
+  aspect-ratio: 2.1;
   border-radius: 8px;
+}
+.brand-art img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 112%;
+  max-width: none;
+  height: auto;
 }
 .lobby {
   max-width: 808px;
@@ -46,6 +57,47 @@
 }
 .final {
   max-width: 540px;
+}
+.winner-popup {
+  text-align: center;
+  padding: 32px;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.winner-popup::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.winner-popup .trophy {
+  color: #bd7910;
+  fill: #ffca48;
+  margin: 0 auto 16px;
+}
+.winner-popup h2 {
+  font-size: clamp(24px, 5vw, 36px);
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  margin: 12px 0 24px;
+}
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.answer-reveal {
+  font-size: clamp(18px, 2vw, 28px);
+  overflow-wrap: anywhere;
+  flex: none;
+}
+.answer-reveal strong {
+  color: #aa351b;
 }
 .toast {
   position: fixed;

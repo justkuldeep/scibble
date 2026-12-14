@@ -119,6 +119,10 @@ const state = z.strictObject({
   paused: z.boolean(),
   hint: z.string(),
   reason: z.string(),
+  revealedWord: word.nullable(),
+  result: z
+    .strictObject({ names: z.array(name).min(1).max(12), finishedAt: num })
+    .nullable(),
   chat: z.array(message),
 });
 export type State = z.infer<typeof state>;

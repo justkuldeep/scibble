@@ -8,6 +8,7 @@ import {
 import type { State } from "@game/shared";
 import { useGame, send } from "./realtime";
 import { ThemeToggle } from "./ThemeToggle";
+import { MatchCelebration } from "./MatchCelebration";
 import { Players, Preferences, PlayerName } from "./main";
 import { Canvas } from "./Canvas";
 function Header({ room }: { room: State }) {
@@ -226,6 +227,12 @@ export function Game({ room }: { room: State }) {
             <h1>Final scores</h1>
             <Preferences room={room} />
           </header>
+          {room.result && (
+            <MatchCelebration
+              result={room.result}
+              serverTime={room.serverTime}
+            />
+          )}
           <div className="podium">
             {standings(room)
               .slice(0, 3)
@@ -293,6 +300,11 @@ export function Game({ room }: { room: State }) {
               ) : (
                 <>
                   <h2>{room.reason}</h2>
+                  {room.revealedWord && (
+                    <p className="answer-reveal" role="status">
+                      The word was <strong>{room.revealedWord}</strong>
+                    </p>
+                  )}
                   <Scores room={room} />
                 </>
               )}

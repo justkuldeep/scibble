@@ -61,6 +61,8 @@ export class Room {
   used = new Set<string>();
   stage = 0;
   reason = "";
+  revealedWord: string | null = null;
+  result: State["result"] = null;
   chat: Message[] = [];
   sequence = 0;
   history: Segment[] = [];
@@ -105,6 +107,8 @@ export class Room {
       paused: this.paused,
       hint: this.secret ? hint(this.secret, this.indices, this.stage) : "",
       reason: this.reason,
+      revealedWord: this.revealedWord,
+      result: this.result,
       chat: this.chat,
     });
   }
@@ -245,6 +249,8 @@ export class Room {
     this.publish("room:updated");
   }
   reset() {
+    this.revealedWord = null;
+    this.result = null;
     this.king = null;
     this.phase = "lobby";
     this.round = 0;
@@ -270,10 +276,16 @@ export class Room {
     this.sequence = 0;
   }
   next() {
+    this.revealedWord = null;
     let drawer = nextDrawer(this.queue, this.players);
     if (!drawer) {
       if (this.round >= this.settings.rounds) {
         this.phase = "finished";
+        const best = Math.max(...this.players.map((p) => p.score));
+        this.result = {
+          names: this.players.filter((p) => p.score === best).map((p) => p.name),
+          finishedAt: Date.now(),
+        };
         this.drawer = null;
         this.deadline = 0;
         this.publish("game:finished");
@@ -317,6 +329,11 @@ export class Room {
     });
   }
   end(reason: string) {
+    this.revealedWord =
+      reason === "Time is up" &&
+      this.players.some((p) => p.id !== this.drawer && !p.guessed)
+        ? this.secret
+        : null;
     this.phase = "end";
     this.reason = reason;
     this.deadline = Date.now() + 5000;

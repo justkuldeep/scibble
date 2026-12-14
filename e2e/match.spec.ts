@@ -96,6 +96,16 @@ test("two rounds, tools, settings, podium and rematch", async ({
     ).toBeVisible();
   }
   await expect(page.getByText("Final scores")).toBeVisible({ timeout: 8500 });
+  const popup = page.getByRole("alertdialog");
+  await expect(popup).toHaveAccessibleName(/(Lena|Tom).*wins!|tie for first!/);
+  await expect(guest.getByRole("alertdialog")).toBeVisible();
+  await expect(popup.locator(".confetti i")).toHaveCount(144);
+  if (process.env.AUDIT) {
+    await page.waitForTimeout(820);
+    await page.screenshot({ path: ".audit/celebration.png" });
+  }
+  await page.getByText("View scores").click();
+  await expect(popup).toHaveCount(0);
   if (process.env.AUDIT) await page.screenshot({ path: ".audit/podium.png" });
   await page.getByText("Return to lobby").click();
   await expect(guest.getByText("Game settings")).toBeVisible();
