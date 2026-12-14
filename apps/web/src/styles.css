@@ -733,7 +733,7 @@ canvas:focus-visible + .cursor-mark {
 }
 @media (max-width: 940px) {
   .surface {
-    width: min(100cqw, 160cqh);
+    height: min(100cqh, 100cqw);
   }
   .game {
     margin: 0;
@@ -741,13 +741,19 @@ canvas:focus-visible + .cursor-mark {
     height: 100dvh;
     border-radius: 0;
     min-height: 0;
-    --gap: 12px;
+    --gap: 8px;
     --unit: 16px;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     overflow: auto;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .game:has(.chat.open) {
+    height: calc(100dvh - var(--keyboard, 0px));
+    container: game / size;
   }
   .game-head {
     padding: 0;
+    row-gap: 6px;
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 8px;
     font-size: 14px;
@@ -798,8 +804,9 @@ canvas:focus-visible + .cursor-mark {
   }
   .desk {
     flex: 1;
-    min-height: calc(min(62.5vw, 420px) + 76px);
-    --bar: 60px;
+    min-height: 144px;
+    --bar: 52px;
+    --space: 8px;
   }
   .toolbar {
     gap: 12px;
@@ -835,18 +842,51 @@ canvas:focus-visible + .cursor-mark {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: 12px 12px 0 0;
   }
-  .game-body:has(.chat.open) .desk {
-    flex: none;
-    min-height: 184px;
-    grid-template-rows: minmax(0, 1fr) 0;
-    gap: 0;
-    height: min(calc(62.5vw - 15px), calc(100dvh - 320px));
+  .game-body .chat.open {
+    position: static;
+    flex: 0 0 clamp(120px, 25cqh, 196px);
+    height: auto;
+    padding: 8px 12px;
+    gap: 4px;
+    border-radius: 12px;
+    z-index: auto;
+  }
+  .game-body .chat.open input {
+    padding: 8px 0 8px 12px;
+    font-size: 16px;
+  }
+  .game-body .messages p {
+    margin: 2px 0 4px;
+    font-size: 14px;
   }
   .game-body:has(.chat.open) .chat-toggle {
-    visibility: hidden;
+    display: none;
   }
-  .game-body:has(.chat.open) .toolbar {
-    visibility: hidden;
+  @container game (max-height: 425px) {
+    .game-body .players {
+      display: none;
+    }
+    .game-body .chat.open {
+      flex-basis: 100px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .chat.open .panel-title {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .chat.open h3 {
+      display: none;
+    }
+    .chat.open form {
+      grid-column: 1 / -1;
+    }
+    .game-body .desk {
+      min-height: 120px;
+      --bar: 46px;
+      --space: 4px;
+    }
   }
   .chat form:focus-within {
     outline: 2px solid var(--text);
@@ -855,12 +895,8 @@ canvas:focus-visible + .cursor-mark {
   .chat input:focus-visible {
     outline: none;
   }
-  .game-body:has(.chat.open) .overlay {
-    inset: 0;
-    overflow: auto;
-    justify-content: safe center;
-  }
   .overlay {
+    justify-content: safe center;
     gap: 12px;
   }
   .overlay h2 {

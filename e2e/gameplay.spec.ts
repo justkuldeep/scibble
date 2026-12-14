@@ -83,6 +83,28 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   await page.getByLabel("Brush (B)").click();
   await expect(page.getByLabel(/Stroke width 24/)).toBeVisible();
   await page.getByLabel("Show player names").click();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("button", { name: /Chat ·/ }).click();
+  await page.getByLabel("Eraser (E)").click();
+  await expect(page.getByLabel("Eraser (E)")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByLabel("Brush (B)").click();
+  await canvas.click();
+  const centerAlpha = () =>
+    guest
+      .locator("canvas")
+      .evaluate(
+        (el) =>
+          (el as HTMLCanvasElement)
+            .getContext("2d")!
+            .getImageData(800, 500, 1, 1).data[3],
+      );
+  await expect.poll(centerAlpha).toBe(255);
+  await page.getByLabel("Undo (Z)").click();
+  await expect.poll(centerAlpha).toBe(0);
+  await page.getByLabel("Close chat").click();
   for (const viewport of [
     { width: 954, height: 440 },
     { width: 1536, height: 720 },
@@ -145,7 +167,29 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   const input = guest.getByLabel("Your guess");
   const paper = (await guest.locator("canvas").boundingBox())!;
   const sheet = (await guest.locator(".chat").boundingBox())!;
-  expect(paper.y + paper.height).toBeLessThanOrEqual(sheet.y);
+  const toolbar = guest.locator(".toolbar");
+  const bar = (await toolbar.boundingBox())!;
+  await expect(toolbar).toBeVisible();
+  expect(paper.height).toBeGreaterThan(300);
+  expect(paper.y + paper.height).toBeLessThanOrEqual(bar.y);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(sheet.y);
+  expect(sheet.height).toBeLessThan(200);
+  await input.focus();
+  await guest.evaluate(() =>
+    document.documentElement.style.setProperty("--keyboard", "320px"),
+  );
+  await expect(toolbar).toBeVisible();
+  const keyboardBar = (await toolbar.boundingBox())!;
+  const keyboardChat = (await guest.locator(".chat").boundingBox())!;
+  expect(keyboardBar.y + keyboardBar.height).toBeLessThanOrEqual(
+    keyboardChat.y,
+  );
+  expect(keyboardChat.y + keyboardChat.height).toBeLessThanOrEqual(420);
+  if (process.env.AUDIT)
+    await guest.screenshot({ path: ".audit/keyboard-layout.png" });
+  await guest.evaluate(() =>
+    document.documentElement.style.removeProperty("--keyboard"),
+  );
   await input.fill("star?");
   await input.press("Enter");
   await expect(page.getByText("star?", { exact: false })).toBeVisible();
