@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { teamNames, type State } from "@game/shared";
+import { IconGripVertical, IconCheck } from "@tabler/icons-react";
 import { send, useGame } from "./realtime";
 
 type Drag = {
@@ -27,6 +28,7 @@ export function TeamRoster({
 }) {
   const id = useGame((s) => s.id);
   const host = room.host === id;
+  const mine = room.players.find((p) => p.id === id)?.team;
   const start = useRef<Drag | null>(null);
   const moved = useRef(false);
   const [drag, setDrag] = useState<{
@@ -67,11 +69,11 @@ export function TeamRoster({
     return () => window.clearInterval(timer);
   }, [drag]);
   return (
-    <div className="roster team-roster">
+    <div className="roster team-roster" id="team-roster">
       <p className="text-sm text-muted">
         {host
-          ? "Drag any avatar to a team or tap it to choose."
-          : "Drag your avatar to a team or tap it to choose."}
+          ? "Drag any avatar between teams. Use Join to move yourself."
+          : "Choose Join or drag your avatar to another team."}
       </p>
       {room.teamScores.map((_, team) => {
         const members = room.players.filter((p) => p.team === team);
@@ -82,10 +84,26 @@ export function TeamRoster({
             data-team={team}
             className={drag?.over === team ? "drop-zone over" : "drop-zone"}
           >
-            <h3>
-              {teamNames[team]}
-              <span>{members.length}</span>
-            </h3>
+            <div className="team-heading">
+              <h3>
+                {teamNames[team]} <span>{members.length}</span>
+              </h3>
+              {mine === team ? (
+                <span className="current-team">
+                  <IconCheck size={16} aria-hidden="true" />
+                  Your team
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="join-team"
+                  aria-label={"Join " + teamNames[team]}
+                  onClick={() => void send("team:move", { playerId: id, team })}
+                >
+                  Join
+                </button>
+              )}
+            </div>
             {!members.length && <p className="text-sm text-muted">Drop here</p>}
             <div className="team-members">
               {members.map((p) => {
@@ -165,6 +183,13 @@ export function TeamRoster({
                     }}
                   >
                     <span className="avatar">
+                      {movable && (
+                        <IconGripVertical
+                          className="drag-grip"
+                          size={16}
+                          aria-hidden="true"
+                        />
+                      )}
                       <Portrait index={p.avatar} />
                     </span>
                     <span className="truncate w-full">{p.name}</span>

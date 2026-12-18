@@ -638,6 +638,26 @@ function Lobby({ room }: { room: State }) {
       (_, team) => !room.players.some((p) => p.connected && p.team === team),
     );
   const inherited = room.customCount > 0 && !custom?.length;
+  async function changeTeams(teamCount: number) {
+    // Publish the lineup immediately without saving unrelated edits in the form.
+    setBusy(true);
+    const ok = await send("room:configure", {
+      keepCustom: true,
+      settings: {
+        ...room.settings,
+        custom: [],
+        teamCount,
+        maxPlayers: Math.max(room.settings.maxPlayers, teamCount),
+      },
+    });
+    if (ok)
+      set((previous) => ({
+        ...previous,
+        teamCount,
+        maxPlayers: Math.max(previous.maxPlayers, teamCount),
+      }));
+    setBusy(false);
+  }
   async function save() {
     return send("room:configure", {
       keepCustom: form.category !== "Mixed" || (inherited && !words.trim()),
@@ -708,10 +728,7 @@ function Lobby({ room }: { room: State }) {
                 <select
                   value={current.teamCount ? "teams" : "classic"}
                   onChange={(e) =>
-                    set({
-                      ...form,
-                      teamCount: e.target.value === "teams" ? 2 : 0,
-                    })
+                    void changeTeams(e.target.value === "teams" ? 2 : 0)
                   }
                 >
                   <option value="classic">Classic</option>
@@ -724,9 +741,7 @@ function Lobby({ room }: { room: State }) {
                     Teams
                     <select
                       value={current.teamCount}
-                      onChange={(e) =>
-                        set({ ...form, teamCount: Number(e.target.value) })
-                      }
+                      onChange={(e) => void changeTeams(Number(e.target.value))}
                     >
                       {teamNames.slice(1).map((_, i) => (
                         <option key={i} value={i + 2}>
@@ -736,9 +751,12 @@ function Lobby({ room }: { room: State }) {
                     </select>
                   </label>
                   <p className="col-span-2 text-muted text-sm">
-                    Drawing and guessing points add to your team’s score.
-                    {current.teamCount !== room.settings.teamCount &&
-                      " Save settings to assign teams, then drag avatars to rearrange them."}
+                    {host
+                      ? "Changing the team count immediately reassigns players."
+                      : "Choose your team before the game starts."}{" "}
+                    <a className="underline" href="#team-roster">
+                      View teams
+                    </a>
                   </p>
                 </>
               )}
@@ -825,6 +843,7 @@ function Lobby({ room }: { room: State }) {
                 <button
                   className="save"
                   type="button"
+                  disabled={busy}
                   onClick={async () => {
                     if (await save()) warn("Settings saved");
                   }}

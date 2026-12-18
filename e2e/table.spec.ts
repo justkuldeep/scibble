@@ -22,16 +22,24 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     viewer = await join("Aiko"),
     third = await join("Tom");
   await page.getByLabel("Game mode").selectOption("teams");
+  await expect(viewer.getByRole("button", { name: "Join Owls" })).toBeVisible();
   await page
     .getByRole("combobox", { name: "Teams", exact: true })
     .selectOption("3");
-  await page.getByRole("button", { name: "Save settings" }).click();
   await expect(viewer.getByLabel("Game mode")).toHaveValue("teams");
   await expect(
     viewer.getByRole("combobox", { name: "Teams", exact: true }),
   ).toBeDisabled();
   await expect(viewer.locator(".roster")).toContainText("Lynx");
   const team = (p: Page, index: number) => p.locator(`[data-team="${index}"]`);
+  await expect(page.locator(".drag-grip")).toHaveCount(4);
+  await expect(viewer.locator(".drag-grip")).toHaveCount(1);
+  await viewer.getByRole("button", { name: "Join Owls" }).click();
+  await expect(team(page, 1)).toContainText("Aiko");
+  await expect(team(viewer, 1)).toContainText("Your team");
+  await viewer.getByRole("button", { name: "Join Lynx" }).click();
+  await expect(team(page, 2)).toContainText("Aiko");
+  await page.getByRole("button", { name: "Save settings" }).click();
   const avatar = (p: Page, name: string) =>
     p
       .getByRole("button", { name: new RegExp("^" + name + ",") })
@@ -40,6 +48,10 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   await expect(team(viewer, 0)).toContainText("Aiko");
   await expect(page.getByText("Start game")).toBeDisabled();
   await viewer.setViewportSize({ width: 360, height: 740 });
+  if (process.env.AUDIT)
+    await viewer
+      .locator(".players")
+      .screenshot({ path: ".audit/guest-teams.png" });
   await avatar(viewer, "Aiko").dragTo(team(viewer, 2));
   await expect(team(page, 2)).toContainText("Aiko");
   await avatar(viewer, "Tom").click();
