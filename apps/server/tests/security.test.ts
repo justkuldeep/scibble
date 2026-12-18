@@ -33,7 +33,37 @@ test.each([
   room.say(second, guess);
   expect(second.player.guessed).toBe(true);
   expect(second.player.score).toBeGreaterThan(0);
-  expect(sent.map((event) => event.key)).toEqual(["guess:correct"]);
+  expect(sent.map((event) => event.key)).toEqual([
+    "guess:correct",
+    "word:secret",
+  ]);
+  expect(sent[1]).toEqual({
+    key: "word:secret",
+    target: second.socket,
+    data: { turnId: room.turnId, word: answer },
+  });
+});
+test("the letter count follows hint slots and only solvers recover the answer", () => {
+  const { room, second, third, sent } = setup();
+  room.next();
+  const word = "मछली - Kite";
+  room.options[0].word = word;
+  room.draw(room.options[0].choiceId);
+  room.say(second, word);
+  sent.length = 0;
+  room.sync(second);
+  room.sync(third);
+  expect(
+    sent.filter((e) => e.key === "word:secret").map((e) => e.target),
+  ).toEqual([second.socket]);
+  expect(
+    sent.find((e) => e.target === third.socket && e.key === "sync:state")?.data,
+  ).toMatchObject({ letterCount: 7, hint: "___ - ____", revealedWord: null });
+  room.say(third, word);
+  room.next();
+  sent.length = 0;
+  room.sync(third);
+  expect(sent.some((e) => e.key === "word:secret")).toBe(false);
 });
 test("close guesses allow exactly one edit using the game's normalization", () => {
   for (const guess of ["Cite", "kites", "kit", "kte", "ikte", "Kiet!", "ite"]) {

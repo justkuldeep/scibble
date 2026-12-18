@@ -175,7 +175,10 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
             ? get().closeGuess
             : undefined,
         options: data.phase === "pick" && !changed ? get().options : [],
-        secret: data.phase === "draw" && !changed ? get().secret : "",
+        secret:
+          !changed && (data.phase === "draw" || data.phase === "end")
+            ? get().secret
+            : "",
         offset: data.serverTime - Date.now(),
       });
     } else if ("token" in data) {
@@ -195,8 +198,9 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
       if (get().room?.turnId === data.turnId)
         set({ closeGuess: data.guess.toLowerCase() });
     } else if ("choices" in data) set({ options: data.choices });
-    else if ("word" in data) set({ secret: data.word });
-    else if ("success" in data) {
+    else if ("word" in data) {
+      if (get().room?.turnId === data.turnId) set({ secret: data.word });
+    } else if ("success" in data) {
       const room = get().room;
       if (room)
         set({ room: { ...room, chat: [...room.chat, data].slice(-80) } });

@@ -105,27 +105,32 @@ export class Room {
       deadline: this.deadline,
       serverTime: Date.now(),
       paused: this.paused,
-      hint: this.secret ? hint(this.secret, this.indices, this.stage) : "",
+      hint:
+        this.phase === "draw"
+          ? hint(this.secret, this.indices, this.stage)
+          : "",
+      letterCount: this.secret ? this.indices.length : 0,
       reason: this.reason,
       revealedWord: this.revealedWord,
       result: this.result,
       chat: this.chat,
     });
   }
+  private sendAnswer(s: Seat) {
+    if (this.secret && (s === this.artist || s.player.guessed))
+      this.send(s.socket, "word:secret", {
+        turnId: this.turnId,
+        word: this.secret,
+      });
+  }
   sync(s: Seat) {
     this.publish("sync:state", s.socket);
-    if (s === this.artist) {
-      if (this.phase === "pick")
-        this.send(s.socket, "word:options", {
-          turnId: this.turnId,
-          choices: this.options,
-        });
-      if (this.phase === "draw")
-        this.send(s.socket, "word:secret", {
-          turnId: this.turnId,
-          word: this.secret,
-        });
-    }
+    if (s === this.artist && this.phase === "pick")
+      this.send(s.socket, "word:options", {
+        turnId: this.turnId,
+        choices: this.options,
+      });
+    this.sendAnswer(s);
     for (let i = 0; i < Math.max(this.history.length, 1); i += 32)
       this.send(s.socket, "canvas:replay", {
         turnId: this.turnId,
@@ -277,13 +282,16 @@ export class Room {
   }
   next() {
     this.revealedWord = null;
+    this.secret = "";
     let drawer = nextDrawer(this.queue, this.players);
     if (!drawer) {
       if (this.round >= this.settings.rounds) {
         this.phase = "finished";
         const best = Math.max(...this.players.map((p) => p.score));
         this.result = {
-          names: this.players.filter((p) => p.score === best).map((p) => p.name),
+          names: this.players
+            .filter((p) => p.score === best)
+            .map((p) => p.name),
           finishedAt: Date.now(),
         };
         this.drawer = null;
@@ -300,7 +308,6 @@ export class Room {
     this.turnId = randomUUID();
     this.stage = 0;
     this.reason = "";
-    this.secret = "";
     this.clearHistory();
     for (const p of this.players) {
       p.earned = 0;
@@ -323,10 +330,7 @@ export class Room {
     this.phase = "draw";
     this.deadline = Date.now() + this.duration;
     this.publish("turn:drawing");
-    this.send(this.artist!.socket, "word:secret", {
-      turnId: this.turnId,
-      word: this.secret,
-    });
+    this.sendAnswer(this.artist!);
   }
   end(reason: string) {
     this.revealedWord =
@@ -337,7 +341,7 @@ export class Room {
     this.phase = "end";
     this.reason = reason;
     this.deadline = Date.now() + 5000;
-    this.secret = "";
+    // Keep the private answer available to returning solvers until the next turn.
     this.options = [];
     this.publish("turn:ended");
   }
@@ -371,7 +375,7 @@ export class Room {
     const text = sanitize(raw, 160),
       p = s.player;
     const guess = normalize(text),
-      answer = normalize(this.secret);
+      answer = this.phase === "draw" ? normalize(this.secret) : "";
     const eligible =
       this.phase === "draw" && !this.paused && s !== this.artist && !p.guessed;
     if (
@@ -403,6 +407,7 @@ export class Room {
       });
       if (this.chat.length > 80) this.chat.shift();
       this.publish("guess:correct");
+      this.sendAnswer(s);
       this.checkGuesses();
       return;
     }

@@ -27,6 +27,8 @@ function Header({ room }: { room: State }) {
           : 5,
     left = Math.min(duration, Math.ceil(ms / 1000));
   const name = room.players.find((p) => p.id === room.drawer)?.name;
+  const displayWord = secret || room.hint;
+  const countLabel = room.letterCount === 1 ? "letter" : "letters";
   return (
     <header className="game-head">
       <span>
@@ -43,19 +45,26 @@ function Header({ room }: { room: State }) {
             {room.phase === "pick" ? name + " is choosing" : "Turn over"}
           </p>
         )}
-        {room.phase === "draw" && (
-          <div
-            className={
-              "hint" + ((secret || room.hint).length > 12 ? " long-hint" : "")
-            }
-            style={{
-              fontSize:
-                (secret || room.hint).length > 12
-                  ? "clamp(12px,1.3vw,20px)"
-                  : undefined,
-            }}
-          >
-            {(secret || room.hint).toUpperCase()}
+        {displayWord && (
+          <div className="word-display" aria-live="polite">
+            <div
+              className={"hint" + (displayWord.length > 12 ? " long-hint" : "")}
+              style={{
+                fontSize:
+                  displayWord.length > 12
+                    ? "clamp(12px,1.3vw,20px)"
+                    : undefined,
+              }}
+            >
+              {displayWord.toUpperCase()}
+            </div>
+            <span
+              className="letter-count"
+              title={room.letterCount + " " + countLabel}
+            >
+              {room.letterCount}
+              <span> {countLabel}</span>
+            </span>
           </div>
         )}
       </div>

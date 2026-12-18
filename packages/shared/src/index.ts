@@ -118,6 +118,7 @@ const state = z.strictObject({
   serverTime: num,
   paused: z.boolean(),
   hint: z.string(),
+  letterCount: num,
   reason: z.string(),
   revealedWord: word.nullable(),
   result: z

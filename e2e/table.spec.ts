@@ -82,6 +82,15 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   await guess(viewer, "star?");
   await guess(third, word === "moon" ? "space?" : "moon?");
   await guess(first, word);
+  await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
+  await expect(viewer.locator(".hint")).toContainText("_");
+  const letters = word.match(/\p{L}/gu)!.length;
+  await expect(viewer.locator(".letter-count")).toHaveText(
+    letters + (letters === 1 ? " letter" : " letters"),
+  );
+  await first.reload();
+  await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
+  if (process.env.AUDIT) await first.screenshot({ path: ".audit/solved.png" });
   await first.getByLabel("Chat message").fill("Nice drawing");
   await first.getByLabel("Chat message").press("Enter");
   await expect(viewer.locator(".messages")).toContainText("Nice drawing");

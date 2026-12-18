@@ -124,7 +124,8 @@ Each lobby has one Socket.IO room. Commands use a callback with `{ ok: true, ser
 | Server → room | room:state, room:updated, room:host-changed, room:vote-updated | Membership, public settings, votes |
 | Server → room | game:started, game:paused, game:resumed, game:finished | Match state and standings |
 | Server → room | turn:started, turn:drawing, turn:hint, turn:ended | Drawer, timing, masked hint and results |
-| Server → drawer | word:options, word:secret | Three choices or selected word |
+| Server → drawer | word:options | Three choices |
+| Server → drawer and correct guessers | word:secret | Private answer for the current turn, including the scoreboard. Everyone sees the letter count in the header. |
 | Server → room | chat:message, guess:correct | Sanitized message or score update without answer |
 | Server → room | canvas:batch, canvas:undo, canvas:clear | Sequenced operations |
 | Server → seat | sync:state, canvas:replay | Public projection and ordered history chunks |

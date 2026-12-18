@@ -209,6 +209,7 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
     page.getByRole("heading", { name: "Everyone guessed" }),
   ).toBeVisible();
   await shot("end");
+  await expect(guest.locator(".hint")).toHaveText(word.toUpperCase());
   await expect(page.locator(".king-notice")).toHaveText(
     "Rohan has become King of the room",
   );
