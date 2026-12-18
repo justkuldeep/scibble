@@ -105,6 +105,7 @@ export const commands = {
   "room:join": z.strictObject({ code, name, avatar: avatarId.optional() }),
   "room:resume": z.strictObject({ code, token, avatar: avatarId.optional() }),
   "player:avatar": z.strictObject({ avatar: avatarId }),
+  "team:move": target.extend({ team: num.max(teamNames.length - 1) }),
   "room:leave": empty,
   "room:configure": z.strictObject({
     settings,

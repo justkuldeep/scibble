@@ -28,6 +28,7 @@ import { useGame, send, warn, joinRoom, savedSeat, setTheme } from "./realtime";
 import { Game, Chat } from "./Game";
 import { ThemeToggle } from "./ThemeToggle";
 import { SoundButton } from "./Reactions";
+import { TeamRoster } from "./TeamRoster";
 function Modal({
   children,
   close,
@@ -414,10 +415,100 @@ export function Players({ room }: { room: State }) {
     () => localStorage.compactPlayers === "true",
   );
   const compact = room.phase !== "lobby" && collapsed;
-  const toggleLabel = compact ? "Show player names" : "Hide player names";
+  const grouped = room.phase !== "lobby" && room.teamScores.length > 0;
+  const toggleLabel = grouped
+    ? compact
+      ? "Expand teams"
+      : "Collapse teams"
+    : compact
+      ? "Show player names"
+      : "Hide player names";
   const id = useGame((s) => s.id),
-    [target, setTarget] = useState<Player>();
+    [targetId, setTargetId] = useState<string>();
+  const target = room.players.find((p) => p.id === targetId);
+  const arranging = room.phase === "lobby" && room.settings.teamCount > 0;
   const host = room.host === id;
+  function renderPlayer(p: Player) {
+    const drawing = room.drawer === p.id;
+    return (
+      <button
+        key={p.id}
+        onFocus={(e) => {
+          if (compact && e.currentTarget.matches(":focus-visible"))
+            showName(p.id, e.currentTarget);
+        }}
+        onBlur={() => setHover(undefined)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setHover(undefined);
+        }}
+        aria-label={
+          p.name +
+          (p.team !== null ? ", " + teamNames[p.team] : "") +
+          (compact
+            ? ", " +
+              p.score +
+              " points" +
+              (!p.connected ? ", reconnecting" : "")
+            : "") +
+          (room.king === p.id ? ", King of the room" : "") +
+          (drawing ? ", drawing" : "") +
+          (p.guessed ? ", guessed" : "")
+        }
+        className={
+          "player " + (drawing ? "drawing" : p.guessed ? "guessed" : "")
+        }
+        onClick={() => {
+          setHover(undefined);
+          setTargetId(p.id);
+        }}
+      >
+        <span
+          className="avatar"
+          onMouseEnter={(e) => showName(p.id, e.currentTarget)}
+          onMouseLeave={() => setHover(undefined)}
+        >
+          <Portrait index={p.avatar} />
+          {hover?.id === p.id && (
+            <span
+              className="name-tip panel"
+              role="tooltip"
+              style={{ left: hover.left, top: hover.top }}
+            >
+              {p.name}
+            </span>
+          )}
+          {compact && room.king === p.id && (
+            <IconCrown className="crown" aria-label="King of the room" />
+          )}
+        </span>
+        {compact ? (
+          <small className="min-w-0 max-w-full">
+            {grouped && <span className="member-name truncate">{p.name}</span>}
+            <Count value={p.score} />
+          </small>
+        ) : (
+          <span className="min-w-0">
+            <PlayerName player={p} king={room.king} />
+            <small>
+              {!p.connected ? (
+                "Reconnecting"
+              ) : room.phase === "lobby" ? (
+                p.id === room.host ? (
+                  "Host"
+                ) : (
+                  "Joined"
+                )
+              ) : p.guessed ? (
+                "Guessed +" + p.earned
+              ) : (
+                <Count value={p.score} />
+              )}
+            </small>
+          </span>
+        )}
+      </button>
+    );
+  }
   return (
     <section
       aria-label="Players"
@@ -443,103 +534,70 @@ export function Players({ room }: { room: State }) {
           </button>
         )}
       </div>
-      <div className="roster" onScroll={() => setHover(undefined)}>
-        {room.players.map((p) => {
-          const drawing = room.drawer === p.id;
-          return (
-            <button
-              key={p.id}
-              onFocus={(e) => {
-                if (compact && e.currentTarget.matches(":focus-visible"))
-                  showName(p.id, e.currentTarget);
-              }}
-              onBlur={() => setHover(undefined)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setHover(undefined);
-              }}
-              aria-label={
-                p.name +
-                (p.team !== null ? ", " + teamNames[p.team] : "") +
-                (compact
-                  ? ", " +
-                    p.score +
-                    " points" +
-                    (!p.connected ? ", reconnecting" : "")
-                  : "") +
-                (room.king === p.id ? ", King of the room" : "") +
-                (drawing ? ", drawing" : "") +
-                (p.guessed ? ", guessed" : "")
-              }
-              className={
-                "player " + (drawing ? "drawing" : p.guessed ? "guessed" : "")
-              }
-              onClick={() => {
-                setHover(undefined);
-                setTarget(p);
-              }}
-            >
-              <span
-                className="avatar"
-                onMouseEnter={(e) => showName(p.id, e.currentTarget)}
-                onMouseLeave={() => setHover(undefined)}
-              >
-                <Portrait index={p.avatar} />
-                {hover?.id === p.id && (
-                  <span
-                    className="name-tip panel"
-                    role="tooltip"
-                    style={{ left: hover.left, top: hover.top }}
+      {arranging ? (
+        <TeamRoster room={room} select={setTargetId} Portrait={Portrait} />
+      ) : (
+        <div
+          className={grouped ? "roster grouped" : "roster"}
+          onScroll={() => setHover(undefined)}
+        >
+          {grouped
+            ? room.teamScores.map((_, team) => {
+                const members = room.players.filter((p) => p.team === team);
+                return (
+                  <section
+                    className="side-team"
+                    key={team}
+                    aria-label={teamNames[team]}
                   >
-                    {p.name}
-                  </span>
-                )}
-                {compact && room.king === p.id && (
-                  <IconCrown className="crown" aria-label="King of the room" />
-                )}
-              </span>
-              {compact ? (
-                <small>
-                  {p.team !== null && (
-                    <span className="team-tag">{teamNames[p.team]}</span>
-                  )}
-                  <Count value={p.score} />
-                </small>
-              ) : (
-                <span className="min-w-0">
-                  <PlayerName player={p} king={room.king} />
-                  <small>
-                    {p.team !== null && <>{teamNames[p.team]} · </>}
-                    {!p.connected ? (
-                      "Reconnecting"
-                    ) : room.phase === "lobby" ? (
-                      p.id === room.host ? (
-                        "Host"
+                    <h4>{teamNames[team]}</h4>
+                    <div className="side-members">
+                      {members.length ? (
+                        members.map(renderPlayer)
                       ) : (
-                        "Joined"
-                      )
-                    ) : p.guessed ? (
-                      "Guessed +" + p.earned
-                    ) : (
-                      <Count value={p.score} />
-                    )}
-                  </small>
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+                        <span className="text-muted text-xs p-2 block">
+                          Empty
+                        </span>
+                      )}
+                    </div>
+                  </section>
+                );
+              })
+            : room.players.map(renderPlayer)}
+        </div>
+      )}
       {room.phase !== "lobby" && (
         <div className="player-settings">
           <Preferences room={room} />
         </div>
       )}
       {target && (
-        <Modal label={target.name} close={() => setTarget(undefined)}>
+        <Modal label={target.name} close={() => setTargetId(undefined)}>
           <p>
             {target.id === room.host ? "Host" : "Player"} · {target.score}{" "}
             points
           </p>
+          {arranging && (host || target.id === id) && (
+            <label>
+              Team
+              <select
+                value={target.team ?? ""}
+                onChange={(e) => {
+                  void send("team:move", {
+                    playerId: target.id,
+                    team: Number(e.target.value),
+                  });
+                  setTargetId(undefined);
+                }}
+              >
+                {room.teamScores.map((_, i) => (
+                  <option key={i} value={i}>
+                    {teamNames[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {target.id !== id && (
             <button
               className="outline-btn"
@@ -548,7 +606,7 @@ export function Players({ room }: { room: State }) {
                 void send(host ? "room:kick" : "room:vote-kick", {
                   playerId: target.id,
                 });
-                setTarget(undefined);
+                setTargetId(undefined);
               }}
             >
               {host ? "Remove player" : "Vote to remove"}{" "}
@@ -574,6 +632,11 @@ function Lobby({ room }: { room: State }) {
   const current = host ? form : room.settings;
   const online = room.players.filter((p) => p.connected).length;
   const needed = Math.max(2, current.teamCount);
+  const emptyTeam =
+    current.teamCount === room.settings.teamCount &&
+    room.teamScores.some(
+      (_, team) => !room.players.some((p) => p.connected && p.team === team),
+    );
   const inherited = room.customCount > 0 && !custom?.length;
   async function save() {
     return send("room:configure", {
@@ -673,10 +736,9 @@ function Lobby({ room }: { room: State }) {
                     </select>
                   </label>
                   <p className="col-span-2 text-muted text-sm">
-                    Teams are assigned automatically. Everyone guesses. Drawing
-                    and guessing points add to your team’s score.
+                    Drawing and guessing points add to your team’s score.
                     {current.teamCount !== room.settings.teamCount &&
-                      " Save settings to preview teams."}
+                      " Save settings to assign teams, then drag avatars to rearrange them."}
                   </p>
                 </>
               )}
@@ -772,7 +834,10 @@ function Lobby({ room }: { room: State }) {
                 <button
                   className="primary"
                   disabled={
-                    busy || online < needed || current.maxPlayers < needed
+                    busy ||
+                    online < needed ||
+                    current.maxPlayers < needed ||
+                    emptyTeam
                   }
                 >
                   Start game
@@ -781,15 +846,16 @@ function Lobby({ room }: { room: State }) {
             ) : (
               <p className="text-muted">Waiting for the host to start</p>
             )}
-            {host && (online < needed || current.maxPlayers < needed) && (
-              <p className="text-muted">
-                {current.maxPlayers < needed
-                  ? "Increase max players to fit all teams."
-                  : current.teamCount
-                    ? "Connect at least one player per team to start."
-                    : "Invite a second player to start."}
-              </p>
-            )}
+            {host &&
+              (online < needed || current.maxPlayers < needed || emptyTeam) && (
+                <p className="text-muted">
+                  {current.maxPlayers < needed
+                    ? "Increase max players to fit all teams."
+                    : current.teamCount
+                      ? "Each team needs a connected player to start."
+                      : "Invite a second player to start."}
+                </p>
+              )}
           </form>
         </div>
       </section>

@@ -126,6 +126,7 @@ Each lobby has one Socket.IO room. Commands use a callback with `{ ok: true, ser
 | Server → room | turn:started, turn:drawing, turn:hint, turn:ended | Drawer, timing, masked hint and results |
 | Server → drawer | word:options | Three choices |
 | Server → drawer and correct guessers | word:secret | Private answer for the current turn, including the scoreboard. Everyone sees the letter count in the header. |
+| Client -> server | team:move | Lobby only, playerId and zero-based team index. Host moves anyone, guests move themselves. Changes broadcast via room:updated. |
 | Client -> room via server | reaction:send, reaction:show | Current turn only, server adds sender identity |
 | Server → room | chat:message, guess:correct | Sanitized message or score update without answer |
 | Server → room | canvas:batch, canvas:undo, canvas:clear | Sequenced operations |
@@ -139,7 +140,7 @@ Custom words supplement Mixed only. The server broadcasts only the size of the l
 
 Chat stays available to every player from lobby to podium, including while drawing, after guessing and during a pause. Only active guessers can score. The server withholds correct guesses and blocks messages that contain the current answer. It retains the last 80 chat entries across turns. Filtering uses text normalization and a limited denylist, so public deployments need additional moderation.
 
-Classic is the default. For Team battle, the host chooses 2 to 6 teams in Game settings. Save settings to preview automatic assignments. Each team needs a connected player to start. Everyone except the drawer can guess. Drawing and guessing points count toward both individual and team scores. Equal team sizes work best. New arrivals join the smallest team, reserved seats keep their team, and points already earned stay with the team if someone leaves. The crown tracks individual scores. The highest team total wins, including ties.
+Classic is the default. For Team battle, the host chooses 2 to 6 teams in Game settings. Save settings to see initial assignments. Drag an avatar onto a team or open the player profile and select a team. The host can move anyone. Other players can move themselves. Changing the team count redistributes players. Other settings, reconnects and rematches preserve assignments. Teams lock when play begins. Each team needs a connected player to start. Everyone except the drawer can guess. Drawing and guessing points count toward both individual and team scores. Equal team sizes work best. New arrivals join the smallest team, reserved seats keep their team, and points already earned stay with the team if someone leaves. The crown tracks individual scores. The highest team total wins, including ties.
 
 During play, use the reaction buttons by chat to send Love, Laugh, Like or Fire. Reactions disappear after 2.2 seconds and are limited to four per player every four seconds. The speaker button and Settings share a browser-local mute preference. Sound starts after user interaction.
 

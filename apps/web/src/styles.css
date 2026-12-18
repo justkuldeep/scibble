@@ -749,9 +749,75 @@ canvas:focus-visible + .cursor-mark {
   gap: 20px;
   font-size: clamp(14px, 1.15vw, 18px);
 }
-.team-tag {
+.roster.grouped {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scrollbar-width: thin;
+}
+.side-team {
+  flex: none;
+  min-width: 0;
+}
+.side-team h4 {
+  text-align: center;
+  font-weight: 500;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.side-members {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px;
+  text-align: center;
+}
+.side-members .player:focus-visible {
+  outline-offset: -2px;
+}
+.member-name {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--text);
+  font-weight: 500;
+}
+@media (min-width: 941px) {
+  .game-body:has(.players.compact .grouped) {
+    grid-template-columns: 112px minmax(0, 1fr) var(--chat-width);
+  }
+  .players.compact .side-members .player {
+    font-size: 16px;
+    padding: 10px 2px 6px;
+  }
+  .side-members .player {
+    font-size: 0.96em;
+    gap: 8px;
+  }
+}
+@media (max-width: 940px) {
+  .roster.grouped {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .side-team h4 {
+    font-size: 12px;
+    margin-bottom: 0;
+  }
+  .side-members {
+    display: flex;
+    padding: 2px;
+  }
+  .game .players.compact .side-members .player {
+    width: 76px;
+    flex-direction: row;
+    gap: 4px;
+    padding: 4px;
+  }
+  .game .players.compact .side-members .avatar {
+    width: 28px;
+  }
+  .member-name {
+    font-size: 12px;
+  }
 }
 .team-strip li,
 .team-results li {
@@ -1153,4 +1219,65 @@ canvas:focus-visible + .cursor-mark {
   .game .player small {
     font-size: 12px;
   }
+}
+
+.lobby .team-roster {
+  display: grid;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+  padding: 4px;
+}
+.drop-zone {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--small);
+}
+.drop-zone.over {
+  border-color: var(--text);
+  background: var(--raised);
+}
+.drop-zone h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.drop-zone h3 span,
+.team-members small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.team-members {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.team-members button {
+  flex-direction: column;
+  padding: 4px;
+  gap: 0;
+  font-size: 13px;
+  min-width: 0;
+  user-select: none;
+}
+.team-members .movable {
+  cursor: grab;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.team-members .movable:active {
+  cursor: grabbing;
+}
+.team-members .avatar {
+  width: 40px;
+}
+.avatar.drag-portrait {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: 100;
+  width: 52px;
+  background: var(--shell);
+  border: 1px solid var(--control);
+  pointer-events: none;
 }

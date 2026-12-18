@@ -89,3 +89,48 @@ test("reactions are temporary, rate limited and attributed by the server", () =>
   });
   expect(room.chat).toHaveLength(0);
 });
+
+test("lobby team moves enforce permissions, empty teams and frozen game lineups", () => {
+  const {
+    room,
+    seats: [host, bob, cam, dan],
+  } = setup(4);
+  const move = (sender: typeof host, target: typeof host, team: number) =>
+    room.handle(sender, "team:move", { playerId: target.player.id, team });
+  expect(
+    commands["team:move"].safeParse({ playerId: bob.player.id, team: -1 })
+      .success,
+  ).toBe(false);
+  expect(() => move(bob, cam, 1)).toThrow("only move yourself");
+  expect(() => move(host, bob, 3)).toThrow("Team unavailable");
+  move(bob, bob, 0);
+  expect(bob.player.team).toBe(0);
+  expect(() => room.handle(host, "game:start", {})).toThrow("connected player");
+  move(host, dan, 1);
+  room.remove(bob.player.id, true);
+  room.join("back", { token: bob.token });
+  room.handle(host, "room:configure", {
+    settings: { ...room.settings, seconds: 60 },
+  });
+  room.handle(host, "game:start", {});
+  expect(room.players.map((p) => p.team)).toEqual([0, 0, 2, 1]);
+  expect(() => move(host, bob, 1)).toThrow("locked");
+  expect(() => move(cam, cam, 1)).toThrow("locked");
+});
+test("a change in team count redistributes seats and Classic clears assignments", () => {
+  const {
+    room,
+    seats: [host],
+  } = setup(4);
+  room.handle(host, "room:configure", {
+    settings: { ...room.settings, teamCount: 2 },
+  });
+  expect(room.players.map((p) => p.team)).toEqual([0, 1, 0, 1]);
+  room.handle(host, "room:configure", {
+    settings: { ...room.settings, teamCount: 0 },
+  });
+  expect(room.players.every((p) => p.team === null)).toBe(true);
+  expect(() =>
+    room.handle(host, "team:move", { playerId: host.player.id, team: 0 }),
+  ).toThrow();
+});

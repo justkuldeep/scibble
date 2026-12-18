@@ -43,7 +43,7 @@ export class Room {
   host = "";
   king: string | null = null;
   teamScores: number[] = [];
-  private balanceTeams() {
+  private initializeTeams() {
     const count = this.settings.teamCount;
     this.teamScores = Array(count).fill(0);
     // Give connected players priority so a reserved seat cannot leave a team empty.
@@ -97,7 +97,9 @@ export class Room {
     public code: string,
     public settings: Settings,
     private send: Send,
-  ) {}
+  ) {
+    this.initializeTeams();
+  }
   get players() {
     return [...this.seats.values()].map((s) => s.player);
   }
@@ -227,7 +229,6 @@ export class Room {
     seat.socket = socket;
     seat.player.connected = true;
     seat.expires = 0;
-    if (this.phase === "lobby") this.balanceTeams();
     if (!this.seats.get(this.host)?.player.connected)
       this.host = seat.player.id;
     this.send(socket, "session:ready", {
@@ -261,7 +262,6 @@ export class Room {
       s.player.votes = s.voters.size;
     }
     if (!this.seats.size) return;
-    if (this.phase === "lobby") this.balanceTeams();
     if (id === this.host) {
       this.host = (this.online[0] ?? this.players[0]).id;
       this.publish("room:host-changed");
@@ -282,7 +282,7 @@ export class Room {
     this.publish("room:updated");
   }
   reset() {
-    this.balanceTeams();
+    this.teamScores.fill(0);
     this.revealedWord = null;
     this.result = null;
     this.king = null;
@@ -513,6 +513,29 @@ export class Room {
   }
   handle(s: Seat, key: keyof Input, data: Input[keyof Input]) {
     const id = s.player.id;
+    if (key === "team:move" && "team" in data) {
+      check(
+        this.phase === "lobby",
+        "INVALID_PHASE",
+        "Teams are locked during play",
+      );
+      check(
+        id === this.host || data.playerId === id,
+        "NOT_HOST",
+        "You can only move yourself",
+      );
+      const target = this.seats.get(data.playerId);
+      check(target, "INVALID_PLAYER", "Player left the room");
+      check(
+        data.team >= 0 && data.team < this.settings.teamCount,
+        "INVALID_SETTINGS",
+        "Team unavailable",
+      );
+      s.limits.take("team", 12, 5000);
+      target.player.team = data.team;
+      this.publish("room:updated");
+      return;
+    }
     if (key === "reaction:send" && "reaction" in data) {
       check(
         this.active && !this.paused && data.turnId === this.turnId,
@@ -568,12 +591,15 @@ export class Room {
           ? { ...data.settings, custom: this.settings.custom }
           : data.settings,
       );
-      this.balanceTeams();
+      if (this.settings.teamCount !== this.teamScores.length)
+        this.initializeTeams();
       this.publish("room:updated");
     }
     if (key === "game:start") {
       check(
-        this.online.length >= this.settings.teamCount,
+        this.teamScores.every((_, team) =>
+          this.online.some((p) => p.team === team),
+        ),
         "INVALID_PHASE",
         "Each team needs a connected player",
       );
@@ -608,7 +634,10 @@ export class Room {
         this.send(this.code, key, meta);
       }
     }
-    if ("playerId" in data) {
+    if (
+      (key === "room:kick" || key === "room:vote-kick") &&
+      "playerId" in data
+    ) {
       const target = this.seats.get(data.playerId);
       check(target && target !== s, "INVALID_PLAYER", "Unavailable player");
       if (key === "room:vote-kick") {
