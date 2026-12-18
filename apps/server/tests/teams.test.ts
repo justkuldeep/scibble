@@ -26,16 +26,28 @@ test("team battle requires valid capacity and at least one online player per tea
   const { room, seats } = setup(2);
   expect(() => room.handle(seats[0], "game:start", {})).toThrow();
 });
-test("team totals include both roles through two rounds and reset for a rematch", () => {
+test("first correct guess ends the turn, rotates teams and drawers, and scores only once", () => {
   const { room, seats } = setup();
   room.handle(seats[0], "game:start", {});
   expect(room.players.map((p) => p.team)).toEqual([0, 1, 2, 0, 1, 2]);
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
+    expect(room.artist).toBe(seats[i]);
+    expect(room.round).toBe(i < 3 ? 1 : 2);
     room.draw(room.options[0].choiceId);
-    if (i < 3)
-      room.say(room.artist === seats[0] ? seats[3] : seats[0], room.secret);
-    room.deadline = 1;
-    room.tick();
+    if (i < 3) {
+      const first = i === 0 ? seats[3] : seats[0];
+      room.say(first, room.secret);
+      expect(room.phase).toBe("end");
+      expect(room.reason).toMatch(/^Foxes \+\d+$/);
+      const saved = [...room.teamScores];
+      room.say(seats[4], room.secret);
+      expect(room.chat).toHaveLength(i + 1);
+      expect(room.teamScores).toEqual(saved);
+      expect(room.artist?.player.earned).toBe(0);
+    } else {
+      room.deadline = 1;
+      room.tick();
+    }
     room.deadline = 1;
     room.tick();
   }
@@ -46,7 +58,7 @@ test("team totals include both roles through two rounds and reset for a rematch"
         .reduce((sum, p) => sum + p.score, 0),
     ),
   );
-  expect(room.teamScores.slice(1)).toEqual([100, 100]);
+  expect(room.teamScores.slice(1)).toEqual([0, 0]);
   expect(room.result?.names).toEqual(["Team Foxes"]);
   room.handle(seats[0], "game:return", {});
   expect(room.teamScores).toEqual([0, 0, 0]);

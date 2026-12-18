@@ -751,9 +751,9 @@ function Lobby({ room }: { room: State }) {
                     </select>
                   </label>
                   <p className="col-span-2 text-muted text-sm">
-                    {host
-                      ? "Changing the team count immediately reassigns players."
-                      : "Choose your team before the game starts."}{" "}
+                    Each team draws once per round. The first correct guess
+                    scores for the guesser’s team and ends the turn.{" "}
+                    {host && "Changing the team count reassigns players. "}
                     <a className="underline" href="#team-roster">
                       View teams
                     </a>

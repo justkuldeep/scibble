@@ -349,7 +349,16 @@ export function Game({ room }: { room: State }) {
                     </div>
                   </>
                 ) : (
-                  <h2>Waiting for a word</h2>
+                  <h2>
+                    {room.teamScores.length
+                      ? "Team " +
+                        teamNames[
+                          room.players.find((p) => p.id === room.drawer)
+                            ?.team ?? 0
+                        ] +
+                        " is choosing a word"
+                      : "Waiting for a word"}
+                  </h2>
                 )
               ) : (
                 <>

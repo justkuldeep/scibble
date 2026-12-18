@@ -74,6 +74,8 @@ export class Room {
   phase: State["phase"] = "lobby";
   round = 0;
   queue: string[] = [];
+  private pendingTeams: number[] = [];
+  private lastDrawer = new Map<number, string>();
   drawer: string | null = null;
   turnId: string = randomUUID();
   deadline = 0;
@@ -292,6 +294,8 @@ export class Room {
     this.drawer = null;
     this.deadline = 0;
     this.queue = [];
+    this.pendingTeams = [];
+    this.lastDrawer.clear();
     this.secret = "";
     this.used.clear();
     this.reason = "";
@@ -309,10 +313,26 @@ export class Room {
     this.open = "";
     this.sequence = 0;
   }
+  private takeDrawer() {
+    if (!this.teamScores.length) return nextDrawer(this.queue, this.players);
+    // Select at handoff so a teammate can replace a disconnected drawer.
+    while (this.pendingTeams.length) {
+      const team = this.pendingTeams.shift()!;
+      const members = this.online.filter((p) => p.team === team);
+      if (!members.length) continue;
+      const previous = members.findIndex(
+        (p) => p.id === this.lastDrawer.get(team),
+      );
+      const drawer = members[(previous + 1) % members.length].id;
+      this.lastDrawer.set(team, drawer);
+      return drawer;
+    }
+    return null;
+  }
   next() {
     this.revealedWord = null;
     this.secret = "";
-    let drawer = nextDrawer(this.queue, this.players);
+    let drawer = this.takeDrawer();
     if (!drawer) {
       if (this.round >= this.settings.rounds) {
         this.phase = "finished";
@@ -333,8 +353,10 @@ export class Room {
         return;
       }
       this.round++;
-      this.queue = this.online.map((p) => p.id);
-      drawer = nextDrawer(this.queue, this.players);
+      if (this.teamScores.length)
+        this.pendingTeams = this.teamScores.map((_, index) => index);
+      else this.queue = this.online.map((p) => p.id);
+      drawer = this.takeDrawer();
     }
     this.drawer = drawer;
     this.phase = "pick";
@@ -409,6 +431,14 @@ export class Room {
       p = s.player;
     const guess = normalize(text),
       answer = this.phase === "draw" ? normalize(this.secret) : "";
+    // A second correct guess can be in flight when the first one ends the turn.
+    if (
+      this.phase === "end" &&
+      this.teamScores.length &&
+      this.secret &&
+      guess === normalize(this.secret)
+    )
+      return;
     const eligible =
       this.phase === "draw" && !this.paused && s !== this.artist && !p.guessed;
     if (
@@ -426,9 +456,9 @@ export class Room {
         return;
       }
       p.guessed = true;
-      this.award(p, score(remaining, this.duration));
-      const drawer = this.artist!.player;
-      this.award(drawer, 100);
+      const points = score(remaining, this.duration);
+      this.award(p, points);
+      if (p.team === null) this.award(this.artist!.player, 100);
       this.updateKing();
       this.chat.push({
         id: randomUUID(),
@@ -439,7 +469,8 @@ export class Room {
       if (this.chat.length > 80) this.chat.shift();
       this.publish("guess:correct");
       this.sendAnswer(s);
-      this.checkGuesses();
+      if (p.team !== null) this.end(teamNames[p.team] + " +" + points);
+      else this.checkGuesses();
       return;
     }
     // Keep chat available without letting the drawer or a successful player

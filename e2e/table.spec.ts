@@ -8,8 +8,11 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   await page.getByLabel("Your name").fill("Maya");
   await page.getByText("Create room").click();
   await expect(page.getByText("Start game")).toBeVisible();
-  const join = async (name: string) => {
-    const p = await browser.newPage({ viewport: { width: 1536, height: 800 } });
+  const join = async (name: string, hasTouch = false) => {
+    const p = await browser.newPage({
+      viewport: { width: 1536, height: 800 },
+      hasTouch,
+    });
     await p.goto(page.url());
     await p.getByLabel("Your name").fill(name);
     await p.getByText("Join room").click();
@@ -19,7 +22,7 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     return p;
   };
   const first = await join("Rohan"),
-    viewer = await join("Aiko"),
+    viewer = await join("Aiko", true),
     third = await join("Tom");
   await page.getByLabel("Game mode").selectOption("teams");
   await expect(viewer.getByRole("button", { name: "Join Owls" })).toBeVisible();
@@ -33,7 +36,10 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   await expect(viewer.locator(".roster")).toContainText("Lynx");
   const team = (p: Page, index: number) => p.locator(`[data-team="${index}"]`);
   await expect(page.locator(".drag-grip")).toHaveCount(4);
+  for (const grip of await page.locator(".drag-grip").all())
+    await expect(grip).toBeVisible();
   await expect(viewer.locator(".drag-grip")).toHaveCount(1);
+  await expect(viewer.locator(".drag-grip")).toBeVisible();
   await viewer.getByRole("button", { name: "Join Owls" }).click();
   await expect(team(page, 1)).toContainText("Aiko");
   await expect(team(viewer, 1)).toContainText("Your team");
@@ -44,7 +50,7 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     p
       .getByRole("button", { name: new RegExp("^" + name + ",") })
       .locator(".avatar");
-  await avatar(page, "Aiko").dragTo(team(page, 0));
+  await avatar(page, "Aiko").locator(".drag-grip").dragTo(team(page, 0));
   await expect(team(viewer, 0)).toContainText("Aiko");
   await expect(page.getByText("Start game")).toBeDisabled();
   await viewer.setViewportSize({ width: 360, height: 740 });
@@ -52,8 +58,42 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     await viewer
       .locator(".players")
       .screenshot({ path: ".audit/guest-teams.png" });
-  await avatar(viewer, "Aiko").dragTo(team(viewer, 2));
+  await avatar(viewer, "Tom").dragTo(team(viewer, 2));
+  await expect(team(viewer, 0)).toContainText("Tom");
+  await expect(viewer.locator(".drag-portrait")).toHaveCount(0);
+  // Exercise touch pointer capture and hit testing, not just mouse input at a narrow width.
+  const touch = await viewer.context().newCDPSession(viewer);
+  const grip = viewer.locator(".drag-grip");
+  const from = (await grip.boundingBox())!;
+  const to = (await team(viewer, 2).boundingBox())!;
+  const point = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: to.x + to.width / 2, y: to.y + to.height / 2 }],
+  });
+  await expect(viewer.locator(".drag-portrait")).toBeInViewport();
+  await expect(team(viewer, 2)).toHaveClass(/over/);
+  if (process.env.AUDIT)
+    await viewer
+      .locator(".players")
+      .screenshot({ path: ".audit/guest-drag.png" });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await touch.detach();
+  await expect(viewer.locator(".drag-portrait")).toHaveCount(0);
   await expect(team(page, 2)).toContainText("Aiko");
+  await expect(team(page, 0)).toContainText("Tom");
+  await expect(team(viewer, 2)).toContainText("Your team");
+  if (process.env.AUDIT)
+    await viewer
+      .locator(".players")
+      .screenshot({ path: ".audit/guest-dropped.png" });
   await avatar(viewer, "Tom").click();
   await expect(viewer.getByRole("dialog").getByRole("combobox")).toHaveCount(0);
   await viewer.keyboard.press("Escape");
@@ -148,9 +188,6 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   };
   await guess(viewer, "star?");
   await guess(third, word === "moon" ? "space?" : "moon?");
-  await guess(first, word);
-  await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
-  await expect(viewer.locator(".hint")).toContainText("_");
   const letters = word.match(/\p{L}/gu)!.length;
   await expect(viewer.locator(".letter-count")).toHaveText(
     letters + (letters === 1 ? " letter" : " letters"),
@@ -160,15 +197,7 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     first.getByRole("button", { name: "Enable sounds" }),
   ).toBeVisible();
   await expect(first.locator(".my-team")).toContainText("Owls");
-  await expect(page.locator(".my-team")).toContainText("100");
-  await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
-  if (process.env.AUDIT) await first.screenshot({ path: ".audit/solved.png" });
-  await first.getByLabel("Chat message").fill("Nice drawing");
-  await first.getByLabel("Chat message").press("Enter");
-  await expect(viewer.locator(".messages")).toContainText("Nice drawing");
-  await expect(
-    viewer.getByText("guessed the word", { exact: false }),
-  ).toBeVisible();
+  await expect(first.locator(".hint")).toContainText("_");
   await guess(guest, "so close");
   await guess(viewer, "saturn?");
   await expect(viewer.locator(".hint")).not.toHaveText(word.toUpperCase());
@@ -176,7 +205,7 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     ignoreCase: true,
   });
   await expect(viewer.getByText("so close", { exact: false })).toBeVisible();
-  await expect(viewer.locator(".drawing small")).toContainText("100");
+  await expect(viewer.locator(".drawing small")).toContainText("0");
   await expect(viewer.locator(".reaction-pop")).toHaveCount(0);
   if (process.env.AUDIT)
     await third
@@ -203,5 +232,17 @@ test("five players, hidden answer and a mid-turn arrival", async ({
   await expect(viewer.locator(".reaction-pop")).toHaveText("Rohan");
   await viewer.getByLabel("Your guess").blur();
   if (process.env.AUDIT) await viewer.screenshot({ path: ".audit/table.png" });
+  await guess(first, word);
+  await expect(viewer.locator(".overlay h2")).toHaveText(/^Owls \+\d+$/);
+  await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
+  await expect(page.locator(".my-team")).toHaveText("Foxes (you)0");
+  await expect(first.locator(".my-team")).toHaveText(/Owls \(you\)[1-9]\d*/);
+  await expect(viewer.locator(".messages")).toContainText("guessed the word");
+  await expect(first.locator(".overlay h2")).toHaveText("Choose a word", {
+    timeout: 10000,
+  });
+  await expect(viewer.locator(".overlay h2")).toHaveText(
+    "Team Owls is choosing a word",
+  );
   for (const p of [first, viewer, third, guest]) await p.close();
 });
