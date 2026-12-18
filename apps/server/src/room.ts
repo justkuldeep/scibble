@@ -1,5 +1,6 @@
 import { randomUUID, randomBytes } from "node:crypto";
 import {
+  teamNames,
   type Output,
   type State,
   type Update,
@@ -41,6 +42,29 @@ export class Room {
   seats = new Map<string, Seat>();
   host = "";
   king: string | null = null;
+  teamScores: number[] = [];
+  private balanceTeams() {
+    const count = this.settings.teamCount;
+    this.teamScores = Array(count).fill(0);
+    // Give connected players priority so a reserved seat cannot leave a team empty.
+    const players = this.players.sort(
+      (a, b) => Number(b.connected) - Number(a.connected),
+    );
+    players.forEach((p, i) => {
+      p.team = count ? i % count : null;
+    });
+  }
+  private smallestTeam() {
+    if (!this.teamScores.length) return null;
+    const sizes = this.teamScores.map(() => 0);
+    for (const p of this.players) if (p.team !== null) sizes[p.team]++;
+    return sizes.indexOf(Math.min(...sizes));
+  }
+  private award(player: Player, points: number) {
+    player.score += points;
+    player.earned += points;
+    if (player.team !== null) this.teamScores[player.team] += points;
+  }
   private updateKing() {
     const highest = Math.max(0, ...this.players.map((p) => p.score));
     if (!highest) this.king = null;
@@ -96,6 +120,7 @@ export class Room {
       host: this.host,
       king: this.king,
       players: this.players,
+      teamScores: this.teamScores,
       settings,
       customCount: custom.length,
       phase: this.phase,
@@ -179,6 +204,7 @@ export class Room {
       );
       const player = {
         name,
+        team: this.smallestTeam(),
         avatar: identity.avatar ?? this.seats.size,
         id: randomUUID(),
         connected: true,
@@ -201,6 +227,7 @@ export class Room {
     seat.socket = socket;
     seat.player.connected = true;
     seat.expires = 0;
+    if (this.phase === "lobby") this.balanceTeams();
     if (!this.seats.get(this.host)?.player.connected)
       this.host = seat.player.id;
     this.send(socket, "session:ready", {
@@ -234,6 +261,7 @@ export class Room {
       s.player.votes = s.voters.size;
     }
     if (!this.seats.size) return;
+    if (this.phase === "lobby") this.balanceTeams();
     if (id === this.host) {
       this.host = (this.online[0] ?? this.players[0]).id;
       this.publish("room:host-changed");
@@ -254,6 +282,7 @@ export class Room {
     this.publish("room:updated");
   }
   reset() {
+    this.balanceTeams();
     this.revealedWord = null;
     this.result = null;
     this.king = null;
@@ -287,11 +316,15 @@ export class Room {
     if (!drawer) {
       if (this.round >= this.settings.rounds) {
         this.phase = "finished";
-        const best = Math.max(...this.players.map((p) => p.score));
+        const contenders = this.teamScores.length
+          ? this.teamScores.map((score, i) => ({
+              name: "Team " + teamNames[i],
+              score,
+            }))
+          : this.players;
+        const best = Math.max(...contenders.map((p) => p.score));
         this.result = {
-          names: this.players
-            .filter((p) => p.score === best)
-            .map((p) => p.name),
+          names: contenders.filter((p) => p.score === best).map((p) => p.name),
           finishedAt: Date.now(),
         };
         this.drawer = null;
@@ -393,11 +426,9 @@ export class Room {
         return;
       }
       p.guessed = true;
-      p.earned = score(remaining, this.duration);
-      p.score += p.earned;
+      this.award(p, score(remaining, this.duration));
       const drawer = this.artist!.player;
-      drawer.score += 100;
-      drawer.earned += 100;
+      this.award(drawer, 100);
       this.updateKing();
       this.chat.push({
         id: randomUUID(),
@@ -482,6 +513,21 @@ export class Room {
   }
   handle(s: Seat, key: keyof Input, data: Input[keyof Input]) {
     const id = s.player.id;
+    if (key === "reaction:send" && "reaction" in data) {
+      check(
+        this.active && !this.paused && data.turnId === this.turnId,
+        "INVALID_PHASE",
+        "Reactions unavailable",
+      );
+      s.limits.take("reaction", 4, 4000);
+      this.send(this.code, "reaction:show", {
+        turnId: this.turnId,
+        reaction: data.reaction,
+        playerId: id,
+        name: s.player.name,
+      });
+      return;
+    }
     if (
       key === "player:avatar" &&
       "avatar" in data &&
@@ -522,9 +568,15 @@ export class Room {
           ? { ...data.settings, custom: this.settings.custom }
           : data.settings,
       );
+      this.balanceTeams();
       this.publish("room:updated");
     }
     if (key === "game:start") {
+      check(
+        this.online.length >= this.settings.teamCount,
+        "INVALID_PHASE",
+        "Each team needs a connected player",
+      );
       check(
         this.phase === "lobby" && this.online.length >= 2,
         "INVALID_PHASE",

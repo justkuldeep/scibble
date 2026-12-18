@@ -17,6 +17,7 @@ import {
 } from "@tabler/icons-react";
 import {
   categories,
+  teamNames,
   avatarId,
   defaults,
   type State,
@@ -26,6 +27,7 @@ import {
 import { useGame, send, warn, joinRoom, savedSeat, setTheme } from "./realtime";
 import { Game, Chat } from "./Game";
 import { ThemeToggle } from "./ThemeToggle";
+import { SoundButton } from "./Reactions";
 function Modal({
   children,
   close,
@@ -195,6 +197,7 @@ export function Preferences({ room }: { room?: State }) {
               <option value="light">Light</option>
             </select>
           </label>
+          <SoundButton label />
           <section className="grid gap-2 text-muted">
             <h3 className="text-[var(--text)]">Keyboard shortcuts</h3>
             <p>B brush · E eraser · F fill · Z undo</p>
@@ -456,6 +459,7 @@ export function Players({ room }: { room: State }) {
               }}
               aria-label={
                 p.name +
+                (p.team !== null ? ", " + teamNames[p.team] : "") +
                 (compact
                   ? ", " +
                     p.score +
@@ -495,12 +499,16 @@ export function Players({ room }: { room: State }) {
               </span>
               {compact ? (
                 <small>
+                  {p.team !== null && (
+                    <span className="team-tag">{teamNames[p.team]}</span>
+                  )}
                   <Count value={p.score} />
                 </small>
               ) : (
                 <span className="min-w-0">
                   <PlayerName player={p} king={room.king} />
                   <small>
+                    {p.team !== null && <>{teamNames[p.team]} · </>}
                     {!p.connected ? (
                       "Reconnecting"
                     ) : room.phase === "lobby" ? (
@@ -564,6 +572,8 @@ function Lobby({ room }: { room: State }) {
     [words, setWords] = useState(form.custom.join(", ")),
     [busy, setBusy] = useState(false);
   const current = host ? form : room.settings;
+  const online = room.players.filter((p) => p.connected).length;
+  const needed = Math.max(2, current.teamCount);
   const inherited = room.customCount > 0 && !custom?.length;
   async function save() {
     return send("room:configure", {
@@ -630,6 +640,46 @@ function Lobby({ room }: { room: State }) {
               disabled={!host || busy}
               className="grid grid-cols-2 gap-4"
             >
+              <label className={current.teamCount ? "" : "col-span-2"}>
+                Game mode
+                <select
+                  value={current.teamCount ? "teams" : "classic"}
+                  onChange={(e) =>
+                    set({
+                      ...form,
+                      teamCount: e.target.value === "teams" ? 2 : 0,
+                    })
+                  }
+                >
+                  <option value="classic">Classic</option>
+                  <option value="teams">Team battle</option>
+                </select>
+              </label>
+              {current.teamCount > 0 && (
+                <>
+                  <label>
+                    Teams
+                    <select
+                      value={current.teamCount}
+                      onChange={(e) =>
+                        set({ ...form, teamCount: Number(e.target.value) })
+                      }
+                    >
+                      {teamNames.slice(1).map((_, i) => (
+                        <option key={i} value={i + 2}>
+                          {i + 2}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="col-span-2 text-muted text-sm">
+                    Teams are assigned automatically. Everyone guesses. Drawing
+                    and guessing points add to your team’s score.
+                    {current.teamCount !== room.settings.teamCount &&
+                      " Save settings to preview teams."}
+                  </p>
+                </>
+              )}
               {(
                 [
                   ["rounds", "Rounds", 2, 10],
@@ -641,7 +691,7 @@ function Lobby({ room }: { room: State }) {
                   {label}
                   <input
                     type="number"
-                    min={min}
+                    min={key === "maxPlayers" ? needed : min}
                     max={max}
                     required
                     value={current[key] || ""}
@@ -722,7 +772,7 @@ function Lobby({ room }: { room: State }) {
                 <button
                   className="primary"
                   disabled={
-                    busy || room.players.filter((p) => p.connected).length < 2
+                    busy || online < needed || current.maxPlayers < needed
                   }
                 >
                   Start game
@@ -731,8 +781,14 @@ function Lobby({ room }: { room: State }) {
             ) : (
               <p className="text-muted">Waiting for the host to start</p>
             )}
-            {host && room.players.length < 2 && (
-              <p className="text-muted">Invite a second player to start.</p>
+            {host && (online < needed || current.maxPlayers < needed) && (
+              <p className="text-muted">
+                {current.maxPlayers < needed
+                  ? "Increase max players to fit all teams."
+                  : current.teamCount
+                    ? "Connect at least one player per team to start."
+                    : "Invite a second player to start."}
+              </p>
             )}
           </form>
         </div>

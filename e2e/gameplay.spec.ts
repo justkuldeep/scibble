@@ -163,7 +163,10 @@ test("create, join, draw, replay, guess", async ({ browser, page }) => {
   await expect.poll(edge).toEqual([171, 52, 206, 255]);
   await page.getByLabel("Undo (Z)").click();
   await expect.poll(edge).toEqual([0, 0, 0, 0]);
+  await guest.getByRole("button", { name: "Like", exact: true }).click();
+  await expect(page.locator(".reaction-pop")).toBeVisible();
   await guest.getByRole("button", { name: /Chat ·/ }).click();
+  await guest.getByRole("button", { name: "Laugh" }).click();
   const input = guest.getByLabel("Your guess");
   const paper = (await guest.locator("canvas").boundingBox())!;
   const sheet = (await guest.locator(".chat").boundingBox())!;

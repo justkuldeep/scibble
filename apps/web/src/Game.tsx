@@ -5,7 +5,9 @@ import {
   IconMessage,
   IconX,
 } from "@tabler/icons-react";
-import type { State } from "@game/shared";
+import { teamNames, type State } from "@game/shared";
+import { play } from "./sound";
+import { FloatingReactions, ReactionBar } from "./Reactions";
 import { useGame, send } from "./realtime";
 import { ThemeToggle } from "./ThemeToggle";
 import { MatchCelebration } from "./MatchCelebration";
@@ -27,6 +29,10 @@ function Header({ room }: { room: State }) {
           : 5,
     left = Math.min(duration, Math.ceil(ms / 1000));
   const name = room.players.find((p) => p.id === room.drawer)?.name;
+  useEffect(() => {
+    if (room.phase === "draw" && !room.paused && left > 0 && left <= 5)
+      play("tick");
+  }, [room.phase, room.paused, left]);
   const displayWord = secret || room.hint;
   const countLabel = room.letterCount === 1 ? "letter" : "letters";
   return (
@@ -87,6 +93,7 @@ function Header({ room }: { room: State }) {
           }}
         />
       </div>
+      {room.teamScores.length > 0 && <TeamScores room={room} />}
     </header>
   );
 }
@@ -143,10 +150,15 @@ export function Chat({ room }: { room: State }) {
   }, []);
   return (
     <>
-      <button className="mobile chat-toggle panel" onClick={() => toggle(true)}>
-        <IconMessage size={20} />
-        Chat · {room.chat.length}
-      </button>
+      <div className="mobile chat-actions">
+        <button className="chat-toggle panel" onClick={() => toggle(true)}>
+          <IconMessage size={20} />
+          Chat · {room.chat.length}
+        </button>
+        {room.phase !== "lobby" && room.phase !== "finished" && (
+          <ReactionBar room={room} />
+        )}
+      </div>
       <section className={"panel chat " + (open ? "open" : "")}>
         <div className="panel-title">
           <h3>Chat</h3>
@@ -170,6 +182,9 @@ export function Chat({ room }: { room: State }) {
             </p>
           )}
         </div>
+        {room.phase !== "lobby" && room.phase !== "finished" && (
+          <ReactionBar room={room} />
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -199,6 +214,28 @@ export function Chat({ room }: { room: State }) {
     </>
   );
 }
+function TeamScores({ room, final = false }: { room: State; final?: boolean }) {
+  const id = useGame((s) => s.id);
+  const mine = room.players.find((p) => p.id === id)?.team;
+  const teams = room.teamScores.map((score, index) => ({ score, index }));
+  if (final) teams.sort((a, b) => b.score - a.score);
+  return (
+    <ul
+      className={final ? "team-results" : "team-strip"}
+      aria-label="Team scores"
+    >
+      {teams.map(({ index, score }) => (
+        <li key={index} className={index === mine ? "my-team" : ""}>
+          <span>
+            {teamNames[index]}
+            {index === mine && " (you)"}
+          </span>
+          <strong>{score.toLocaleString()}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
 function standings(room: State) {
   return room.players
     .slice()
@@ -216,6 +253,7 @@ function Scores({ room }: { room: State }) {
         <li key={p.id}>
           <span className="text-muted">{i + 1}</span>
           <PlayerName player={p} king={room.king} />
+          {p.team !== null && <small>{teamNames[p.team]}</small>}
           {p.earned > 0 && room.phase === "end" && (
             <span className={p.guessed ? "text-success" : ""}>+{p.earned}</span>
           )}
@@ -242,18 +280,24 @@ export function Game({ room }: { room: State }) {
               serverTime={room.serverTime}
             />
           )}
-          <div className="podium">
-            {standings(room)
-              .slice(0, 3)
-              .map((p, i) => (
-                <div key={p.id}>
-                  <PlayerName player={p} king={room.king} />
-                  <p>{p.score.toLocaleString()}</p>
-                  <span>{i + 1}</span>
-                </div>
-              ))}
-          </div>
-          {room.players.length > 3 && <Scores room={room} />}
+          {room.teamScores.length ? (
+            <TeamScores room={room} final />
+          ) : (
+            <div className="podium">
+              {standings(room)
+                .slice(0, 3)
+                .map((p, i) => (
+                  <div key={p.id}>
+                    <PlayerName player={p} king={room.king} />
+                    <p>{p.score.toLocaleString()}</p>
+                    <span>{i + 1}</span>
+                  </div>
+                ))}
+            </div>
+          )}
+          {(room.teamScores.length > 0 || room.players.length > 3) && (
+            <Scores room={room} />
+          )}
           <Chat room={room} />
           {room.host === id ? (
             <button
@@ -274,6 +318,7 @@ export function Game({ room }: { room: State }) {
       <div className="game-body">
         <Players room={room} />
         <div className="desk">
+          <FloatingReactions turnId={room.turnId} />
           <Canvas
             enabled={mine && room.phase === "draw" && !room.paused && connected}
             turnId={room.turnId}

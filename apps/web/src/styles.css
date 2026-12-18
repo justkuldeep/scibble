@@ -741,6 +741,91 @@ canvas:focus-visible + .cursor-mark {
 .mobile {
   display: none;
 }
+.team-strip {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-evenly;
+  overflow-x: auto;
+  gap: 20px;
+  font-size: clamp(14px, 1.15vw, 18px);
+}
+.team-tag {
+  display: block;
+  font-size: 12px;
+}
+.team-strip li,
+.team-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.team-results li {
+  padding: 8px 12px;
+  font-size: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.team-strip strong,
+.my-team {
+  color: var(--text);
+}
+.my-team span {
+  font-weight: 500;
+}
+.reaction-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  color: var(--muted);
+}
+.reaction-bar .icon {
+  flex: 1;
+  min-width: 0;
+  padding: 4px;
+}
+.reaction-stream {
+  position: absolute;
+  pointer-events: none;
+  right: 12px;
+  bottom: calc(var(--bar) + var(--space) + 12px);
+  max-height: 65%;
+  overflow: hidden;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.reaction-pop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  padding: 8px 12px;
+  max-width: min(200px, 50vw);
+  flex: none;
+  animation:
+    react-in 180ms ease-out,
+    react-out 180ms 2s ease-out forwards;
+}
+.reaction-pop svg {
+  flex: none;
+}
+@keyframes react-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+}
+@keyframes react-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
 @media (min-width: 941px) {
   .name-tip {
     transform: translateY(-50%);
@@ -905,6 +990,33 @@ canvas:focus-visible + .cursor-mark {
   }
   .chat-toggle {
     min-height: 48px;
+    flex: 1;
+    white-space: nowrap;
+    padding: 4px 8px;
+  }
+  .chat-actions {
+    gap: 8px;
+    flex: none;
+  }
+  .chat-actions .reaction-bar {
+    flex: 1 0 200px;
+  }
+  .chat .reaction-bar {
+    display: none;
+  }
+  .game-body:has(.chat.open) .chat-actions {
+    display: none;
+  }
+  .game-body .chat.open .reaction-bar {
+    display: flex;
+    position: absolute;
+    right: 52px;
+    top: 4px;
+    width: min(210px, 60vw);
+  }
+  .game-body .chat.open {
+    position: relative;
+    bottom: auto;
   }
   .chat {
     display: none;
@@ -921,7 +1033,6 @@ canvas:focus-visible + .cursor-mark {
     border-radius: 12px 12px 0 0;
   }
   .game-body .chat.open {
-    position: static;
     flex: 0 0 clamp(120px, 25cqh, 196px);
     height: auto;
     padding: 8px 12px;
@@ -937,10 +1048,10 @@ canvas:focus-visible + .cursor-mark {
     margin: 2px 0 4px;
     font-size: 14px;
   }
-  .game-body:has(.chat.open) .chat-toggle {
-    display: none;
-  }
   @container game (max-height: 425px) {
+    .game-body .chat.open .reaction-bar {
+      display: none;
+    }
     .game-body .players {
       display: none;
     }

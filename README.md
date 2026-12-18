@@ -126,6 +126,7 @@ Each lobby has one Socket.IO room. Commands use a callback with `{ ok: true, ser
 | Server → room | turn:started, turn:drawing, turn:hint, turn:ended | Drawer, timing, masked hint and results |
 | Server → drawer | word:options | Three choices |
 | Server → drawer and correct guessers | word:secret | Private answer for the current turn, including the scoreboard. Everyone sees the letter count in the header. |
+| Client -> room via server | reaction:send, reaction:show | Current turn only, server adds sender identity |
 | Server → room | chat:message, guess:correct | Sanitized message or score update without answer |
 | Server → room | canvas:batch, canvas:undo, canvas:clear | Sequenced operations |
 | Server → seat | sync:state, canvas:replay | Public projection and ordered history chunks |
@@ -138,7 +139,11 @@ Custom words supplement Mixed only. The server broadcasts only the size of the l
 
 Chat stays available to every player from lobby to podium, including while drawing, after guessing and during a pause. Only active guessers can score. The server withholds correct guesses and blocks messages that contain the current answer. It retains the last 80 chat entries across turns. Filtering uses text normalization and a limited denylist, so public deployments need additional moderation.
 
-The drawer gets 15 seconds to choose before the first option is picked automatically. At each quarter of the drawing time, one more letter can appear, up to half the letters. Correct guesses earn 100 plus 400 times the fraction of time remaining, rounded to the nearest point. The drawer earns 100 per correct player. If time expires with a guesser still waiting for the answer, the five-second scoreboard reveals the word. Other turns keep it private. After the final turn, the server records all players tied for the highest score and the app announces the result with a trophy and confetti. Reduced-motion mode skips the confetti.
+Classic is the default. For Team battle, the host chooses 2 to 6 teams in Game settings. Save settings to preview automatic assignments. Each team needs a connected player to start. Everyone except the drawer can guess. Drawing and guessing points count toward both individual and team scores. Equal team sizes work best. New arrivals join the smallest team, reserved seats keep their team, and points already earned stay with the team if someone leaves. The crown tracks individual scores. The highest team total wins, including ties.
+
+During play, use the reaction buttons by chat to send Love, Laugh, Like or Fire. Reactions disappear after 2.2 seconds and are limited to four per player every four seconds. The speaker button and Settings share a browser-local mute preference. Sound starts after user interaction.
+
+The drawer gets 15 seconds to choose before the first option is picked automatically. At each quarter of the drawing time, one more letter can appear, up to half the letters. Correct guesses earn 100 plus 400 times the fraction of time remaining, rounded to the nearest point. The drawer earns 100 per correct player. If time expires with a guesser still waiting for the answer, the five-second scoreboard reveals the word. Other turns keep it private. After the final turn, the server records all players or teams tied for the highest score and the app announces the result with a trophy and confetti. Reduced-motion mode skips the confetti.
 
 Late arrivals may guess immediately and draw next round. A disconnected seat retains its score for 60 seconds. The host role moves to the next connected player. A departing drawer ends the turn. Fewer than two connected players pauses play while a seat is reserved. Select a player to remove them as host or vote with at least three connected players. A strict majority excluding the target removes the seat. Kicks revoke that session, without an account-level ban.
 

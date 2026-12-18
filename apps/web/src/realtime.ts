@@ -11,6 +11,7 @@ import {
   type Settings,
 } from "@game/shared";
 import { board } from "./renderer";
+import { play, roomSound } from "./sound";
 type Store = {
   room?: State;
   closeGuess?: string;
@@ -163,6 +164,7 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
     }
     const data = parsed.data;
     if ("phase" in data) {
+      roomSound(k, get().room, data);
       const changed = data.turnId !== get().room?.turnId;
       if (changed) board.reset(data.turnId);
       set({
@@ -194,9 +196,16 @@ for (const k of Object.keys(events) as (keyof Output)[]) {
     } else if ("sequence" in data) {
       if (!board.receive(data))
         void send("sync:request", { lastSequence: board.seq });
+    } else if ("reaction" in data) {
+      if (get().room?.turnId === data.turnId) {
+        showReaction(data);
+        play("reaction");
+      }
     } else if ("guess" in data) {
-      if (get().room?.turnId === data.turnId)
+      if (get().room?.turnId === data.turnId) {
+        play("close");
         set({ closeGuess: data.guess.toLowerCase() });
+      }
     } else if ("choices" in data) set({ options: data.choices });
     else if ("word" in data) {
       if (get().room?.turnId === data.turnId) set({ secret: data.word });
@@ -228,3 +237,19 @@ socket.on("connect", () => {
   } else set({ connected: true });
 });
 socket.connect();
+type Pop = Output["reaction:show"] & { id: number };
+export const usePops = create<{ items: Pop[] }>(() => ({ items: [] }));
+let serial = 0;
+export function showReaction(data: Output["reaction:show"]) {
+  const id = ++serial;
+  usePops.setState(({ items }) => ({
+    items: [...items.slice(-4), { ...data, id }],
+  }));
+  window.setTimeout(
+    () =>
+      usePops.setState(({ items }) => ({
+        items: items.filter((item) => item.id !== id),
+      })),
+    2200,
+  );
+}

@@ -13,17 +13,44 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     await p.goto(page.url());
     await p.getByLabel("Your name").fill(name);
     await p.getByText("Join room").click();
-    await expect(p.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(
+      p.getByRole("button", { name: new RegExp("^" + name + "(,|$)") }),
+    ).toBeVisible();
     return p;
   };
   const first = await join("Rohan"),
     viewer = await join("Aiko"),
     third = await join("Tom");
+  await page.getByLabel("Game mode").selectOption("teams");
+  await page
+    .getByRole("combobox", { name: "Teams", exact: true })
+    .selectOption("3");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(viewer.getByLabel("Game mode")).toHaveValue("teams");
+  await expect(
+    viewer.getByRole("combobox", { name: "Teams", exact: true }),
+  ).toBeDisabled();
+  await expect(viewer.locator(".roster")).toContainText("Lynx");
+  if (process.env.AUDIT)
+    await page.screenshot({ path: ".audit/team-lobby.png" });
   await page.getByText("Start game").click();
   const option = page.locator(".overlay button").first();
   const word = await option.innerText();
   await option.click();
   await expect(page.locator(".hint")).toHaveText(word.toUpperCase());
+  await expect(page.locator(".my-team")).toContainText("Foxes");
+  await first.getByRole("button", { name: "Mute sounds" }).click();
+  await viewer.bringToFront();
+  await viewer.evaluate(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      document.body.dataset.tone = "played";
+      start.call(this, when);
+    };
+  });
+  await viewer.getByRole("button", { name: "Love" }).click();
+  await expect(viewer.locator("body")).toHaveAttribute("data-tone", "played");
+  await expect(page.locator(".reaction-pop")).toHaveText("Aiko");
   const box = (await page.locator("canvas").boundingBox())!;
   const move = async (x: number, y: number) =>
     page.mouse.move(box.x + x * box.width, box.y + y * box.height);
@@ -89,6 +116,11 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     letters + (letters === 1 ? " letter" : " letters"),
   );
   await first.reload();
+  await expect(
+    first.getByRole("button", { name: "Enable sounds" }),
+  ).toBeVisible();
+  await expect(first.locator(".my-team")).toContainText("Owls");
+  await expect(page.locator(".my-team")).toContainText("100");
   await expect(first.locator(".hint")).toHaveText(word.toUpperCase());
   if (process.env.AUDIT) await first.screenshot({ path: ".audit/solved.png" });
   await first.getByLabel("Chat message").fill("Nice drawing");
@@ -104,7 +136,10 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     ignoreCase: true,
   });
   await expect(viewer.getByText("so close", { exact: false })).toBeVisible();
-  await expect(viewer.locator(".drawing small")).toHaveText("100");
+  await expect(viewer.locator(".drawing small")).toContainText("100");
+  await expect(viewer.locator(".reaction-pop")).toHaveCount(0);
+  await first.getByRole("button", { name: "Fire" }).click();
+  await expect(viewer.locator(".reaction-pop")).toHaveText("Rohan");
   await viewer.getByLabel("Your guess").blur();
   if (process.env.AUDIT) await viewer.screenshot({ path: ".audit/table.png" });
   for (const p of [first, viewer, third, guest]) await p.close();

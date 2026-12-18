@@ -53,6 +53,11 @@ const lists = {
     "planeta manzana faro globo vela puente arcoíris mochila cactus pingüino castillo dinosaurio paraguas mariposa telescopio bicicleta montaña cámara pizza elefante pulpo sandía tren guitarra luna volcán jirafa avión barco martillo plátano piano tortuga araña dragón",
 };
 export function configure(s: Settings) {
+  check(
+    s.teamCount <= s.maxPlayers,
+    "INVALID_SETTINGS",
+    "Increase max players or reduce the team count",
+  );
   const custom = [...new Set(s.custom.map((w) => sanitize(w, 32)))];
   check(
     custom.every(

@@ -23,7 +23,18 @@ export const categories = [
   "Celebrities",
   "Items",
 ] as const;
+export const teamNames = [
+  "Foxes",
+  "Owls",
+  "Lynx",
+  "Bears",
+  "Hawks",
+  "Wolves",
+] as const;
+export const reactions = ["Love", "Laugh", "Like", "Fire"] as const;
+const reaction = z.enum(reactions);
 export const defaults = {
+  teamCount: 0,
   category: "Mixed",
   rounds: 3,
   seconds: 80,
@@ -32,6 +43,9 @@ export const defaults = {
   custom: [],
 } satisfies Settings;
 export const settings = z.strictObject({
+  teamCount: z
+    .union([z.literal(0), z.int().min(2).max(teamNames.length)])
+    .default(0),
   category: z.enum(categories).default("Mixed"),
   rounds: z.int().min(2).max(10),
   seconds: z.int().min(30).max(180),
@@ -42,6 +56,11 @@ export const settings = z.strictObject({
 export type Settings = z.infer<typeof settings>;
 export const avatarId = z.int().min(0).max(14);
 const player = z.strictObject({
+  team: z
+    .int()
+    .min(0)
+    .max(teamNames.length - 1)
+    .nullable(),
   avatar: avatarId,
   id,
   name,
@@ -97,6 +116,7 @@ export const commands = {
   "game:return": empty,
   "word:choose": turn.extend({ choiceId: id }),
   "chat:send": z.strictObject({ message: z.string().trim().min(1).max(160) }),
+  "reaction:send": turn.extend({ reaction }),
   "canvas:batch": batch,
   "canvas:undo": turn,
   "canvas:clear": turn,
@@ -108,6 +128,7 @@ const state = z.strictObject({
   host: id,
   king: id.nullable(),
   players: z.array(player),
+  teamScores: z.array(num).max(teamNames.length),
   settings: settings.omit({ custom: true }),
   customCount: num,
   phase: z.enum(["lobby", "pick", "draw", "end", "finished"]),
@@ -164,6 +185,7 @@ export const events = {
   "turn:drawing": state,
   "turn:hint": state,
   "chat:message": message,
+  "reaction:show": turn.extend({ reaction, playerId: id, name }),
   "guess:close": turn.extend({ guess: z.string().min(1).max(160) }),
   "guess:correct": state,
   "canvas:batch": seq.extend({ segments: z.array(segment), batchId: id }),
