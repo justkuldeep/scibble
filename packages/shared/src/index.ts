@@ -31,6 +31,10 @@ export const teamNames = [
   "Hawks",
   "Wolves",
 ] as const;
+const duelNames = ["OG's", "Newbies"] as const;
+export function teamName(count: number, index: number) {
+  return (count === 2 ? duelNames : teamNames)[index];
+}
 export const reactions = ["Love", "Laugh", "Like", "Fire"] as const;
 const reaction = z.enum(reactions);
 export const defaults = {

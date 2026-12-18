@@ -8,6 +8,7 @@ export default defineConfig({
     viewport: { width: 1536, height: 800 },
   },
   webServer: {
+    env: { CREATE_LIMIT: "12" },
     command:
       "node apps/server/node_modules/tsx/dist/cli.mjs apps/server/src/index.ts",
     url: "http://localhost:3000/health",

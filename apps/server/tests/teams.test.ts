@@ -146,3 +146,19 @@ test("a change in team count redistributes seats and Classic clears assignments"
     room.handle(host, "team:move", { playerId: host.player.id, team: 0 }),
   ).toThrow();
 });
+
+test("two-team ties retain both names in the final result", () => {
+  const { room, seats } = setup(4);
+  room.handle(seats[0], "room:configure", {
+    settings: { ...room.settings, teamCount: 2 },
+  });
+  room.handle(seats[0], "game:start", {});
+  for (let i = 0; i < 4; i++) {
+    room.draw(room.options[0].choiceId);
+    room.deadline = 1;
+    room.tick();
+    room.deadline = 1;
+    room.tick();
+  }
+  expect(room.result?.names).toEqual(["Team OG's", "Team Newbies"]);
+});

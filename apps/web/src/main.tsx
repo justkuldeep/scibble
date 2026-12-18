@@ -18,6 +18,7 @@ import {
 import {
   categories,
   teamNames,
+  teamName,
   avatarId,
   defaults,
   type State,
@@ -443,7 +444,9 @@ export function Players({ room }: { room: State }) {
         }}
         aria-label={
           p.name +
-          (p.team !== null ? ", " + teamNames[p.team] : "") +
+          (p.team !== null
+            ? ", " + teamName(room.teamScores.length, p.team)
+            : "") +
           (compact
             ? ", " +
               p.score +
@@ -548,9 +551,9 @@ export function Players({ room }: { room: State }) {
                   <section
                     className="side-team"
                     key={team}
-                    aria-label={teamNames[team]}
+                    aria-label={teamName(room.teamScores.length, team)}
                   >
-                    <h4>{teamNames[team]}</h4>
+                    <h4>{teamName(room.teamScores.length, team)}</h4>
                     <div className="side-members">
                       {members.length ? (
                         members.map(renderPlayer)
@@ -592,7 +595,7 @@ export function Players({ room }: { room: State }) {
               >
                 {room.teamScores.map((_, i) => (
                   <option key={i} value={i}>
-                    {teamNames[i]}
+                    {teamName(room.teamScores.length, i)}
                   </option>
                 ))}
               </select>

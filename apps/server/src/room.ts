@@ -1,6 +1,6 @@
 import { randomUUID, randomBytes } from "node:crypto";
 import {
-  teamNames,
+  teamName,
   type Output,
   type State,
   type Update,
@@ -338,7 +338,7 @@ export class Room {
         this.phase = "finished";
         const contenders = this.teamScores.length
           ? this.teamScores.map((score, i) => ({
-              name: "Team " + teamNames[i],
+              name: "Team " + teamName(this.teamScores.length, i),
               score,
             }))
           : this.players;
@@ -469,7 +469,8 @@ export class Room {
       if (this.chat.length > 80) this.chat.shift();
       this.publish("guess:correct");
       this.sendAnswer(s);
-      if (p.team !== null) this.end(teamNames[p.team] + " +" + points);
+      if (p.team !== null)
+        this.end(teamName(this.teamScores.length, p.team) + " +" + points);
       else this.checkGuesses();
       return;
     }

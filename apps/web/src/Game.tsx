@@ -5,7 +5,7 @@ import {
   IconMessage,
   IconX,
 } from "@tabler/icons-react";
-import { teamNames, type State } from "@game/shared";
+import { teamName, type State } from "@game/shared";
 import { play } from "./sound";
 import { FloatingReactions, ReactionBar } from "./Reactions";
 import { useGame, send } from "./realtime";
@@ -227,7 +227,7 @@ function TeamScores({ room, final = false }: { room: State; final?: boolean }) {
       {teams.map(({ index, score }) => (
         <li key={index} className={index === mine ? "my-team" : ""}>
           <span>
-            {teamNames[index]}
+            {teamName(room.teamScores.length, index)}
             {index === mine && " (you)"}
           </span>
           <strong>{score.toLocaleString()}</strong>
@@ -253,7 +253,9 @@ function Scores({ room }: { room: State }) {
         <li key={p.id}>
           <span className="text-muted">{i + 1}</span>
           <PlayerName player={p} king={room.king} />
-          {p.team !== null && <small>{teamNames[p.team]}</small>}
+          {p.team !== null && (
+            <small>{teamName(room.teamScores.length, p.team)}</small>
+          )}
           {p.earned > 0 && room.phase === "end" && (
             <span className={p.guessed ? "text-success" : ""}>+{p.earned}</span>
           )}
@@ -277,6 +279,7 @@ export function Game({ room }: { room: State }) {
           {room.result && (
             <MatchCelebration
               result={room.result}
+              teamScores={room.teamScores}
               serverTime={room.serverTime}
             />
           )}
@@ -352,10 +355,11 @@ export function Game({ room }: { room: State }) {
                   <h2>
                     {room.teamScores.length
                       ? "Team " +
-                        teamNames[
+                        teamName(
+                          room.teamScores.length,
                           room.players.find((p) => p.id === room.drawer)
-                            ?.team ?? 0
-                        ] +
+                            ?.team ?? 0,
+                        ) +
                         " is choosing a word"
                       : "Waiting for a word"}
                   </h2>

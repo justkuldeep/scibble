@@ -25,7 +25,9 @@ test("five players, hidden answer and a mid-turn arrival", async ({
     viewer = await join("Aiko", true),
     third = await join("Tom");
   await page.getByLabel("Game mode").selectOption("teams");
-  await expect(viewer.getByRole("button", { name: "Join Owls" })).toBeVisible();
+  await expect(
+    viewer.getByRole("button", { name: "Join Newbies" }),
+  ).toBeVisible();
   await page
     .getByRole("combobox", { name: "Teams", exact: true })
     .selectOption("3");

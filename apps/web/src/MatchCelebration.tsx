@@ -43,8 +43,10 @@ function Confetti() {
 
 export function MatchCelebration({
   result,
+  teamScores,
   serverTime,
 }: {
+  teamScores: State["teamScores"];
   result: NonNullable<State["result"]>;
   serverTime: number;
 }) {
@@ -59,7 +61,13 @@ export function MatchCelebration({
   }, [open, remaining]);
   const names = new Intl.ListFormat("en").format(result.names);
   const title =
-    result.names.length === 1 ? names + " wins!" : names + " tie for first!";
+    result.names.length > 1
+      ? names + " tie for first!"
+      : teamScores.length !== 2
+        ? names + " wins!"
+        : teamScores[0] > teamScores[1]
+          ? "OG's are the OG's"
+          : "Newbies are the new OG's";
   return (
     <>
       <p className="text-center break-words">{title}</p>

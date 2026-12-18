@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
-import { teamNames, type State } from "@game/shared";
+import { teamName, type State } from "@game/shared";
 import { IconGripVertical, IconCheck } from "@tabler/icons-react";
 import { send, useGame } from "./realtime";
 
@@ -80,13 +80,14 @@ export function TeamRoster({
         return (
           <section
             key={team}
-            aria-label={teamNames[team]}
+            aria-label={teamName(room.teamScores.length, team)}
             data-team={team}
             className={drag?.over === team ? "drop-zone over" : "drop-zone"}
           >
             <div className="team-heading">
               <h3>
-                {teamNames[team]} <span>{members.length}</span>
+                {teamName(room.teamScores.length, team)}{" "}
+                <span>{members.length}</span>
               </h3>
               {mine === team ? (
                 <span className="current-team">
@@ -97,7 +98,7 @@ export function TeamRoster({
                 <button
                   type="button"
                   className="join-team"
-                  aria-label={"Join " + teamNames[team]}
+                  aria-label={"Join " + teamName(room.teamScores.length, team)}
                   onClick={() => void send("team:move", { playerId: id, team })}
                 >
                   Join
@@ -123,7 +124,7 @@ export function TeamRoster({
                     aria-label={
                       p.name +
                       ", " +
-                      teamNames[team] +
+                      teamName(room.teamScores.length, team) +
                       (role ? ", " + role : "")
                     }
                     title={p.name + (movable ? " · Move to team" : "")}
